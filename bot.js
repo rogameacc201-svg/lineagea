@@ -185,10 +185,10 @@
 
     var ui = d.createElement('div');
     ui.id = id;
-    ui.style.cssText = 'position:fixed;top:44px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:304px;max-width:92vw;max-height:84vh;overflow-y:auto;overflow-x:hidden;';
+    ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:304px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
     ui.innerHTML =
       '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">' +
-        '<span style="font-weight:bold;color:#4ade80;">鍵盤錄製 / 畫圈 v15</span>' +
+        '<span style="font-weight:bold;color:#4ade80;">鍵盤錄製 / 畫圈 v16</span>' +
         '<div style="display:flex;align-items:center;gap:4px;">' +
           '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
           '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
@@ -427,6 +427,7 @@
 
     var abCfg = loadAutoBattleCfg();
     var currentMobRate = clampRate(abCfg.mobRateNum);
+    var currentDifficulty = abCfg.difficulty || '普通';
 
     function refreshRateButtonsUI() {
       if (vRateVal) {
@@ -442,7 +443,7 @@
 
     cAbEn.checked = abCfg.enabled;
     cAbNpc.checked = abCfg.autoNpc;
-    sAbDiff.value = abCfg.difficulty;
+    sAbDiff.value = currentDifficulty;
     sAbMap.value = abCfg.mapName;
     cAb10k.checked = abCfg.opt10k;
     cAb100k.checked = abCfg.opt100k;
@@ -453,10 +454,11 @@
 
     function syncAbCfgFromUI() {
       currentMobRate = clampRate(currentMobRate);
+      currentDifficulty = sAbDiff.value || '普通';
       abCfg = {
         enabled: !!cAbEn.checked,
         autoNpc: !!cAbNpc.checked,
-        difficulty: sAbDiff.value || '普通',
+        difficulty: currentDifficulty,
         mobRateNum: currentMobRate,
         opt10k: !!cAb10k.checked,
         opt100k: !!cAb100k.checked,
@@ -543,16 +545,16 @@
       var mCal = loadMapCal();
       var calNote = (nCal ? ' [NPC已校]' : '') + (mCal && mCal.length >= 2 ? ' [選圖已校]' : '');
       if (!cAbEn.checked) {
-        abSt.textContent = '村莊出戰：已關閉（倍率 ' + currentMobRate + '倍）' + calNote;
+        abSt.textContent = '村莊出戰：已關閉（' + currentDifficulty + ' / ' + currentMobRate + '倍）' + calNote;
         abSt.style.color = '#9ca3af';
         return;
       }
       if (battleAutoTriggered) {
-        abSt.textContent = '村莊出戰：已進戰鬥 [' + sAbMap.value + ' / ' + currentMobRate + '倍]';
+        abSt.textContent = '村莊出戰：已進戰鬥 [' + sAbMap.value + ' / ' + currentDifficulty + ' / ' + currentMobRate + '倍]';
         abSt.style.color = '#4ade80';
         return;
       }
-      abSt.textContent = '待命：' + sAbMap.value + '（' + currentMobRate + '倍）→ 勾選 → 出發' + calNote;
+      abSt.textContent = '待命：' + sAbMap.value + '（' + currentDifficulty + ' / ' + currentMobRate + '倍）';
       abSt.style.color = '#38bdf8';
     }
 
@@ -608,6 +610,7 @@
       modalClosedAt = 0;
       mapSelectSeqStep = 0;
       mapClickedAt = 0;
+      modalDiffApplied = false;
       modalRateApplied = false;
       modalOpt10kApplied = false;
       modalOpt100kApplied = false;
@@ -617,6 +620,7 @@
       opt100kSnapshot = null;
       lastOptClickAt = 0;
       confirmModalEnteredAt = 0;
+      diffAppliedAt = 0;
       rateAppliedAt = 0;
       opt10kAppliedAt = 0;
       opt100kAppliedAt = 0;
@@ -646,7 +650,7 @@
       if (isMapSelectModalOpen()) {
         handleMapSelectModalStep(performance.now());
       } else {
-        updAbStatus('狀態 [v15]：立即啟動尋找「戰局傳送師」...', '#fbbf24');
+        updAbStatus('狀態 [v16]：立即啟動尋找「戰局傳送師」...', '#fbbf24');
       }
     };
     updAbStatus();
@@ -1760,7 +1764,7 @@
         var root = roots[rIdx];
         var all = [];
         try {
-          all = Array.from(root.querySelectorAll('button, a, span, div, p, label, li, td, h1, h2, h3, h4, strong, input'));
+          all = Array.from(root.querySelectorAll('button, a, span, div, p, label, li, td, h1, h2, h3, h4, strong, input, select, option'));
         } catch (_) {}
 
         for (var i = 0; i < all.length; i++) {
@@ -1830,7 +1834,7 @@
 
     function isMapSelectModalOpen() {
       if (findVisibleNodeByExactOrPartialText(
-        ['準備好了嗎', '外面很危險', '這條路線的掉落物', '推薦 Lv', '怪物倍率', '亞丁庇佑', 'Lv.2開局', '魔法娃娃卡冊'],
+        ['準備好了嗎', '外面很危險', '這條路線的掉落物', '推薦 Lv', '怪物倍率', '亞丁庇佑', 'Lv.2開局', '魔法娃娃卡冊', '普通', '噩夢', '地獄'],
         120,
         false
       )) {
@@ -1891,23 +1895,97 @@
       return false;
     }
 
-    function selectMonsterRateOption(targetRateNum) {
-      var desired = clampRate(targetRateNum);
-      var prefix = desired + 'x';
+    // 選擇難易度（普通 / 噩夢 / 地獄）
+    function selectDifficultyOption(targetDiff) {
+      var desired = (targetDiff || '普通').trim();
       var roots = collectAllSearchableRoots();
 
       for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+        var selects = [];
+        try { selects = Array.from(roots[rIdx].querySelectorAll('select')); } catch (_) {}
+        for (var s = 0; s < selects.length; s++) {
+          var sel = selects[s];
+          if (ui && ui.contains(sel)) continue;
+          for (var o = 0; o < sel.options.length; o++) {
+            var optTxt = (sel.options[o].text || sel.options[o].value || '').trim();
+            if (optTxt === desired || optTxt.indexOf(desired) !== -1) {
+              sel.value = sel.options[o].value;
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            }
+          }
+        }
+      }
+
+      for (var rIdx2 = 0; rIdx2 < roots.length; rIdx2++) {
         var nodes = [];
-        try { nodes = Array.from(roots[rIdx].querySelectorAll('button, a, div, span, label, li, strong, b')); } catch (_) {}
+        try { nodes = Array.from(roots[rIdx2].querySelectorAll('button, a, div, span, label, li, strong, b')); } catch (_) {}
         for (var i = 0; i < nodes.length; i++) {
           var el = nodes[i];
           if (ui && ui.contains(el)) continue;
           if (!isElementVisible(el)) continue;
           var txt = getElementOwnOrText(el);
-          if (!txt || txt.length > 16) continue;
-          if (txt === prefix || txt === (desired + '倍')) {
+          if (!txt || txt.length > 14) continue;
+          if (txt === desired || txt === ('【' + desired + '】') || txt.indexOf(desired) !== -1) {
+            if (txt.length <= 6) {
+              var br = el.getBoundingClientRect();
+              if (br.width >= 24 && br.width <= 200 && br.height >= 16 && br.height <= 90) {
+                simulateRealMouseClick(el, br.left + br.width / 2, br.top + br.height / 2);
+                return true;
+              }
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    // 選擇怪物倍率（1 ~ 10 倍）
+    function selectMonsterRateOption(targetRateNum) {
+      var desired = clampRate(targetRateNum);
+      var labels = [
+        desired + 'x',
+        desired + 'X',
+        desired + '倍',
+        '×' + desired,
+        'x' + desired,
+        String(desired)
+      ];
+      var roots = collectAllSearchableRoots();
+
+      for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+        var selects = [];
+        try { selects = Array.from(roots[rIdx].querySelectorAll('select')); } catch (_) {}
+        for (var s = 0; s < selects.length; s++) {
+          var sel = selects[s];
+          if (ui && ui.contains(sel)) continue;
+          var hint = ((sel.name || '') + ' ' + (sel.id || '') + ' ' + (sel.getAttribute('aria-label') || '')).toLowerCase();
+          if (hint.indexOf('rate') !== -1 || hint.indexOf('mob') !== -1 || hint.indexOf('倍率') !== -1) {
+            for (var o = 0; o < sel.options.length; o++) {
+              var ov = (sel.options[o].value || '').trim();
+              var ot = (sel.options[o].text || '').trim();
+              if (ov === String(desired) || ot.indexOf(desired + '倍') !== -1 || ot.indexOf(desired + 'x') !== -1) {
+                sel.value = sel.options[o].value;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                return true;
+              }
+            }
+          }
+        }
+      }
+
+      for (var rIdx2 = 0; rIdx2 < roots.length; rIdx2++) {
+        var nodes = [];
+        try { nodes = Array.from(roots[rIdx2].querySelectorAll('button, a, div, span, label, li, strong, b')); } catch (_) {}
+        for (var i = 0; i < nodes.length; i++) {
+          var el = nodes[i];
+          if (ui && ui.contains(el)) continue;
+          if (!isElementVisible(el)) continue;
+          var txt = getElementOwnOrText(el);
+          if (!txt || txt.length > 14) continue;
+          if (labels.indexOf(txt) !== -1) {
             var br = el.getBoundingClientRect();
-            if (br.width >= 20 && br.width <= 180 && br.height >= 16 && br.height <= 90) {
+            if (br.width >= 18 && br.width <= 180 && br.height >= 16 && br.height <= 90) {
               simulateRealMouseClick(el, br.left + br.width / 2, br.top + br.height / 2);
               return true;
             }
@@ -1915,10 +1993,13 @@
         }
       }
 
-      var plusBtn = findVisibleNodeByExactOrPartialText(['+'], 4, true);
-      var minusBtn = findVisibleNodeByExactOrPartialText(['-', '−'], 4, true);
+      var plusBtn = findVisibleNodeByExactOrPartialText(['+', '＋'], 4, true);
+      var minusBtn = findVisibleNodeByExactOrPartialText(['-', '−', '－'], 4, true);
       var bodyText = d.body ? (d.body.innerText || '') : '';
-      var m = bodyText.match(/刷怪\s*[×x]\s*(\d+)/) || bodyText.match(/[×x]\s*(\d+)\s*標準/);
+      var m = bodyText.match(/刷怪\s*[×x]\s*(\d+)/) ||
+                bodyText.match(/[×x]\s*(\d+)\s*標準/) ||
+                bodyText.match(/怪物倍率[^\d]*(\d+)/) ||
+                bodyText.match(/(\d+)\s*倍/);
       var curRate = m ? clampRate(parseInt(m[1], 10)) : 1;
 
       if (curRate < desired && plusBtn) {
@@ -1941,6 +2022,7 @@
       return true;
     }
 
+    var modalDiffApplied = false;
     var modalOpt10kApplied = false;
     var modalOpt100kApplied = false;
     var modalRateApplied = false;
@@ -2153,10 +2235,11 @@
     var mapClickedAt = 0;
     var departDelayTimer = null;
     var confirmModalEnteredAt = 0;
+    var diffAppliedAt = 0;
     var rateAppliedAt = 0;
     var opt10kAppliedAt = 0;
     var opt100kAppliedAt = 0;
-    var STEP_INTERVAL_MS = 1000;
+    var STEP_INTERVAL_MS = 700;
 
     function clearDepartDelayTimer() {
       if (departDelayTimer) {
@@ -2227,9 +2310,10 @@
     function handleMapSelectModalStep(now) {
       stopAutoEnterMovement();
 
-      if (now - autoEnterStepAt < 320) return;
+      if (now - autoEnterStepAt < 300) return;
       autoEnterStepAt = now;
 
+      var diffTarget = sAbDiff.value || '普通';
       var rateNum = clampRate(currentMobRate);
       var mapTarget = sAbMap.value || '說話之島';
       var want10k = !!(cAb10k && cAb10k.checked);
@@ -2243,71 +2327,87 @@
       }
 
       if (mapSelectSeqStep === 0) {
+        autoEnterStage = 'selecting_diff';
+        if (!modalDiffApplied) {
+          selectDifficultyOption(diffTarget);
+          modalDiffApplied = true;
+          diffAppliedAt = performance.now();
+          mapSelectSeqStep = 1;
+          updAbStatus('1/5 已套用難易度「' + diffTarget + '」，準備選地圖...', '#38bdf8');
+          return;
+        }
+        mapSelectSeqStep = 1;
+        diffAppliedAt = now - STEP_INTERVAL_MS;
+        return;
+      }
+
+      if (mapSelectSeqStep === 1) {
+        if (now - diffAppliedAt < STEP_INTERVAL_MS) return;
         autoEnterStage = 'selecting_map';
         var mapCard = findMapCardTarget(mapTarget);
         if (mapCard && clickElementCenterReliable(mapCard)) {
-          mapSelectSeqStep = 1;
+          mapSelectSeqStep = 2;
           mapClickedAt = performance.now();
-          updAbStatus('1/4 已點地圖【' + mapTarget + '】，等 1 秒點倍率...', '#38bdf8');
+          updAbStatus('2/5 已點地圖【' + mapTarget + '】，準備套用倍率...', '#38bdf8');
           return;
         }
 
         var c = d.querySelector('canvas');
         if (c && c.width > 0 && c.height > 0 && clickMapOnCanvasFallback(c, mapTarget)) {
-          mapSelectSeqStep = 1;
+          mapSelectSeqStep = 2;
           mapClickedAt = performance.now();
-          updAbStatus('1/4 已點地圖【' + mapTarget + '】，等 1 秒點倍率...', '#38bdf8');
+          updAbStatus('2/5 已點地圖【' + mapTarget + '】，準備套用倍率...', '#38bdf8');
           return;
         }
 
-        updAbStatus('1/4 尋找地圖【' + mapTarget + '】中...', '#fbbf24');
+        updAbStatus('2/5 尋找地圖【' + mapTarget + '】中...', '#fbbf24');
         return;
       }
 
-      if (mapSelectSeqStep === 1) {
+      if (mapSelectSeqStep === 2) {
         if (now - mapClickedAt < STEP_INTERVAL_MS) return;
         if (!modalRateApplied) {
           selectMonsterRateOption(rateNum);
           modalRateApplied = true;
           rateAppliedAt = performance.now();
-          mapSelectSeqStep = 2;
-          updAbStatus('2/4 已點倍率「' + rateNum + '倍」，等 1 秒開始點勾選...', '#38bdf8');
+          mapSelectSeqStep = 3;
+          updAbStatus('3/5 已套用倍率「' + rateNum + '倍」，準備勾選...', '#38bdf8');
           return;
         }
-        mapSelectSeqStep = 2;
+        mapSelectSeqStep = 3;
         rateAppliedAt = now - STEP_INTERVAL_MS;
         return;
       }
 
-      if (mapSelectSeqStep === 2) {
+      if (mapSelectSeqStep === 3) {
         if (now - rateAppliedAt < STEP_INTERVAL_MS) return;
 
         if (want10k && !modalOpt10kApplied) {
           var res10k = stepOptionCheckboxUntilChecked(['1萬 Lv.2開局', 'Lv.2開局', '1萬'], true, '10k', now);
           opt10kAppliedAt = now;
-          updAbStatus('3/4 ' + res10k.statusText, res10k.done ? '#4ade80' : '#fbbf24');
+          updAbStatus('4/5 ' + res10k.statusText, res10k.done ? '#4ade80' : '#fbbf24');
           if (!res10k.done) return;
         }
 
         if (want100k && !modalOpt100kApplied) {
           var res100k = stepOptionCheckboxUntilChecked(['亞丁庇佑', '10萬'], false, '100k', now);
           opt100kAppliedAt = now;
-          updAbStatus('3/4 ' + res100k.statusText, res100k.done ? '#4ade80' : '#fbbf24');
+          updAbStatus('4/5 ' + res100k.statusText, res100k.done ? '#4ade80' : '#fbbf24');
           if (!res100k.done) return;
         }
 
-        mapSelectSeqStep = 3;
+        mapSelectSeqStep = 4;
         opt100kAppliedAt = now - STEP_INTERVAL_MS;
         return;
       }
 
-      if (mapSelectSeqStep === 3) {
-        var prevAt = opt100kAppliedAt || opt10kAppliedAt || rateAppliedAt || mapClickedAt;
+      if (mapSelectSeqStep === 4) {
+        var prevAt = opt100kAppliedAt || opt10kAppliedAt || rateAppliedAt || mapClickedAt || diffAppliedAt;
         if (now - prevAt < STEP_INTERVAL_MS) return;
         var confirmOkNode = findVisibleNodeByExactOrPartialText(['確定'], 10, true);
         if (confirmOkNode) {
           clickElementCenterReliable(confirmOkNode);
-          updAbStatus('4/4 滑鼠點選「確定」...', '#38bdf8');
+          updAbStatus('5/5 滑鼠點選「確定」...', '#38bdf8');
           return;
         }
 
@@ -2317,11 +2417,12 @@
         mapSelectSeqStep = 0;
         mapClickedAt = 0;
         confirmModalEnteredAt = 0;
+        diffAppliedAt = 0;
         rateAppliedAt = 0;
         opt10kAppliedAt = 0;
         opt100kAppliedAt = 0;
         scheduleDepart2sActions();
-        updAbStatus('4/4 已點「' + btnLabel + '」，2 秒後自動開啟秒數與畫圈...', '#4ade80');
+        updAbStatus('5/5 已點「' + btnLabel + '」[' + diffTarget + '/' + rateNum + '倍]，2秒後自動開啟秒數與畫圈...', '#4ade80');
       }
     }
 
@@ -2473,6 +2574,7 @@
       if (modalNow) {
         if (!wasModalOpen) {
           mapSelectSeqStep = 0;
+          modalDiffApplied = false;
           modalRateApplied = false;
           modalOpt10kApplied = false;
           modalOpt100kApplied = false;
@@ -3087,6 +3189,8 @@
       updSkillPickUI();
 
       currentMobRate = 1;
+      currentDifficulty = '普通';
+      sAbDiff.value = '普通';
       refreshRateButtonsUI();
 
       spRng.value = '1';
