@@ -9,6 +9,7 @@
     var CK = 'l_survivor_banner_cal_v3';
     var NM_K = 'l_survivor_fav_skill_list_v2';
     var AB_K = 'l_survivor_auto_battle_cfg_v2';
+    var ACCT_K = 'l_survivor_saved_login_v1';
     var NPC_CAL_K = 'l_survivor_npc_cal_v1';
     var MAP_CAL_K = 'l_survivor_map_cal_v1';
     var FT = 600;
@@ -60,17 +61,15 @@
     var battleGraceUntil = 0;
     var modalClosedAt = 0;
 
+    var autoLoginFilledToken = '';
+    var autoLoginBusy = false;
+
     function clampRate(v) {
       var n = parseInt(v, 10);
       if (isNaN(n)) return 1;
       if (n < MIN_RATE) return MIN_RATE;
       if (n > MAX_RATE) return MAX_RATE;
       return n;
-    }
-
-    function formatRateLabel(r) {
-      var n = clampRate(r);
-      return n + 'x (' + n + '倍)';
     }
 
     function loadNpcCal() {
@@ -124,6 +123,31 @@
       try { localStorage.setItem(AB_K, JSON.stringify(cfg)); } catch (_) {}
     }
 
+    function loadSavedLogin() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(ACCT_K) || 'null');
+        if (raw && typeof raw === 'object') {
+          return {
+            enabled: raw.enabled !== undefined ? !!raw.enabled : true,
+            username: typeof raw.username === 'string' ? raw.username : '',
+            password: typeof raw.password === 'string' ? raw.password : '',
+            passRx: typeof raw.passRx === 'number' ? raw.passRx : 0.56,
+            passRy: typeof raw.passRy === 'number' ? raw.passRy : 0.37
+          };
+        }
+      } catch (_) {}
+      return {
+        enabled: true,
+        username: '',
+        password: '',
+        passRx: 0.56,
+        passRy: 0.37
+      };
+    }
+    function saveLoginCfg(cfg) {
+      try { localStorage.setItem(ACCT_K, JSON.stringify(cfg)); } catch (_) {}
+    }
+
     function loadM() {
       try { return JSON.parse(localStorage.getItem(SK) || '{}'); } catch (_) { return {}; }
     }
@@ -172,6 +196,23 @@
         '</div>' +
       '</div>' +
       '<div id="m-bdy">' +
+        '<div style="background:#111827;border:1px solid #10b981;border-radius:6px;padding:8px;margin-bottom:8px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+            '<span style="font-weight:bold;color:#34d399;font-size:12px;">登入畫面自動填帳密</span>' +
+            '<span id="lg-st" style="font-size:11px;color:#9ca3af;">待命</span>' +
+          '</div>' +
+          '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#e2e8f0;margin-bottom:6px;">' +
+            '<input id="c-lg-en" type="checkbox"><span>開好登入畫面自動填入</span>' +
+          '</label>' +
+          '<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px;">' +
+            '<input id="i-lg-user" type="text" placeholder="遊戲帳號" style="padding:4px 6px;border-radius:4px;border:1px solid #4b5563;background:#1f2937;color:#fff;font-size:11px;">' +
+            '<input id="i-lg-pass" type="password" placeholder="遊戲密碼（存於本機）" style="padding:4px 6px;border-radius:4px;border:1px solid #4b5563;background:#1f2937;color:#fff;font-size:11px;">' +
+          '</div>' +
+          '<div style="display:flex;gap:4px;">' +
+            '<button id="b-lg-save" type="button" style="flex:1;padding:4px 6px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">儲存帳密</button>' +
+            '<button id="b-lg-now" type="button" style="flex:1;padding:4px 6px;cursor:pointer;background:#2563eb;color:#fff;border:none;border-radius:4px;font-size:11px;">立即填入</button>' +
+          '</div>' +
+        '</div>' +
         '<div style="background:#111827;border:1px solid #f59e0b;border-radius:6px;padding:8px;margin-bottom:8px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">' +
             '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 村莊自動出戰（傳送師→選圖→出發）</span>' +
@@ -360,6 +401,29 @@
     var quickRateBtns = Array.from(ui.querySelectorAll('.q-rate-btn'));
     var cAb10k = $('c-ab-10k'), cAb100k = $('c-ab-100k'), bNpcCal = $('b-npc-cal'), bMapCal = $('b-map-cal'), bNpcClr = $('b-npc-clr');
     var cAbSpr = $('c-ab-spr'), sAbSec = $('s-ab-sec'), cAbE = $('c-ab-e'), bAbRst = $('b-ab-rst'), bAbGo = $('b-ab-go'), abSt = $('ab-st'), btlSt = $('btl-st');
+
+    var cLgEn = $('c-lg-en'), iLgUser = $('i-lg-user'), iLgPass = $('i-lg-pass');
+    var bLgSave = $('b-lg-save'), bLgNow = $('b-lg-now'), lgSt = $('lg-st');
+
+    var savedLogin = loadSavedLogin();
+    cLgEn.checked = savedLogin.enabled;
+    iLgUser.value = savedLogin.username;
+    iLgPass.value = savedLogin.password;
+
+    function syncLoginInputs() {
+      savedLogin.enabled = !!cLgEn.checked;
+      savedLogin.username = iLgUser.value;
+      savedLogin.password = iLgPass.value;
+      saveLoginCfg(savedLogin);
+    }
+
+    cLgEn.addEventListener('change', syncLoginInputs);
+    bLgSave.addEventListener('click', function () {
+      syncLoginInputs();
+      autoLoginFilledToken = '';
+      lgSt.textContent = '已儲存本機';
+      lgSt.style.color = '#34d399';
+    });
 
     var abCfg = loadAutoBattleCfg();
     var currentMobRate = clampRate(abCfg.mobRateNum);
@@ -1002,6 +1066,121 @@
         cancelable: true
       });
       ts.forEach(function (t) { try { t.dispatchEvent(obj); } catch (_) {} });
+    }
+
+    function setDomInputValue(el, val) {
+      if (!el || typeof val !== 'string') return;
+      try { el.focus({ preventScroll: true }); } catch (_) {}
+      var proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+      var desc = Object.getOwnPropertyDescriptor(proto, 'value');
+      if (desc && desc.set) desc.set.call(el, val);
+      else el.value = val;
+      el.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+    }
+
+    function typeTextToCanvas(text, doneCb) {
+      var chars = Array.from(text || '');
+      var idx = 0;
+      function nextChar() {
+        if (idx >= chars.length) {
+          if (doneCb) doneCb();
+          return;
+        }
+        var ch = chars[idx++];
+        var kc = ch.charCodeAt(0);
+        sendK({ type: 'keydown', key: ch, code: '', keyCode: kc });
+        sendK({ type: 'keypress', key: ch, code: '', keyCode: kc, charCode: kc });
+        setTimeout(function () {
+          sendK({ type: 'keyup', key: ch, code: '', keyCode: kc });
+          setTimeout(nextChar, 25);
+        }, 20);
+      }
+      nextChar();
+    }
+
+    function hasLoginScreenVisible() {
+      return !!findVisibleNodeByExactOrPartialText(['遊戲密碼', '變更密碼'], 20, false);
+    }
+
+    function runAutoFillLogin(forceRun) {
+      if (autoLoginBusy) return;
+      var cfg = loadSavedLogin();
+      if (!forceRun && !cfg.enabled) return;
+      if (!cfg.username && !cfg.password) {
+        if (lgSt) {
+          lgSt.textContent = '請先輸入帳密';
+          lgSt.style.color = '#fbbf24';
+        }
+        return;
+      }
+      if (!forceRun && !hasLoginScreenVisible()) {
+        autoLoginFilledToken = '';
+        return;
+      }
+
+      var token = cfg.username + '|' + cfg.password;
+      if (!forceRun && autoLoginFilledToken === token) return;
+
+      autoLoginBusy = true;
+      if (lgSt) {
+        lgSt.textContent = '自動填入中...';
+        lgSt.style.color = '#38bdf8';
+      }
+
+      var inputs = Array.from(d.querySelectorAll('input')).filter(function (el) {
+        return !ui.contains(el) && isElementVisible(el) && ['hidden', 'checkbox', 'radio', 'button', 'submit'].indexOf((el.type || '').toLowerCase()) === -1;
+      });
+
+      var passInput = inputs.find(function (el) { return (el.type || '').toLowerCase() === 'password'; });
+      var userInput = inputs.find(function (el) {
+        if (el === passInput) return false;
+        var hint = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '') + ' ' + (el.autocomplete || '')).toLowerCase();
+        return /user|acct|account|id|login|name|帳/.test(hint);
+      }) || inputs.find(function (el) { return el !== passInput; });
+
+      if (passInput || userInput) {
+        if (userInput && cfg.username) setDomInputValue(userInput, cfg.username);
+        if (passInput && cfg.password) setDomInputValue(passInput, cfg.password);
+        autoLoginFilledToken = token;
+        autoLoginBusy = false;
+        if (lgSt) {
+          lgSt.textContent = '已填入欄位';
+          lgSt.style.color = '#4ade80';
+        }
+        return;
+      }
+
+      var c = d.querySelector('canvas');
+      var rect = c && c.getBoundingClientRect ? c.getBoundingClientRect() : null;
+      if (c && rect && rect.width > 0 && rect.height > 0 && cfg.password) {
+        var px = rect.left + rect.width * cfg.passRx;
+        var py = rect.top + rect.height * cfg.passRy;
+        simulateRealMouseClick(c, px, py);
+        setTimeout(function () {
+          typeTextToCanvas(cfg.password, function () {
+            autoLoginFilledToken = token;
+            autoLoginBusy = false;
+            if (lgSt) {
+              lgSt.textContent = '已送出密碼';
+              lgSt.style.color = '#4ade80';
+            }
+          });
+        }, 120);
+      } else {
+        autoLoginBusy = false;
+        if (lgSt) {
+          lgSt.textContent = '未找到密碼框';
+          lgSt.style.color = '#fbbf24';
+        }
+      }
+    }
+
+    if (bLgNow) {
+      bLgNow.addEventListener('click', function () {
+        syncLoginInputs();
+        runAutoFillLogin(true);
+      });
     }
 
     function isInCenterSkillArea(x, y) {
@@ -1712,7 +1891,6 @@
       return false;
     }
 
-    // 支援 1~10 倍率點選：先找對應倍率文字按鈕，若無則用步進 +/- 按鈕調整到目標倍率
     function selectMonsterRateOption(targetRateNum) {
       var desired = clampRate(targetRateNum);
       var prefix = desired + 'x';
@@ -1737,7 +1915,6 @@
         }
       }
 
-      // 嘗試透過介面上的 + / - 按鈕調整倍率
       var plusBtn = findVisibleNodeByExactOrPartialText(['+'], 4, true);
       var minusBtn = findVisibleNodeByExactOrPartialText(['-', '−'], 4, true);
       var bodyText = d.body ? (d.body.innerText || '') : '';
@@ -2353,6 +2530,7 @@
 
     function checkAndHandleStageBanner() {
       var now = performance.now();
+      runAutoFillLogin(false);
       checkAutoBattleEntry();
       checkAndPickLevelUpSkill(now);
 
@@ -2968,6 +3146,7 @@
     refSel();
     updMode();
     updEUI();
+    runAutoFillLogin(false);
   }
 
   runMacroTool();
