@@ -3,197 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>鍵盤錄製 / 向外畫圈 跨裝置書籤安裝器 (v23)</title>
+  <title>鍵盤錄製 / 向外畫圈 外掛面板 (v24)</title>
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      padding: 24px 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      padding: 0;
+      width: 100%;
+      height: 100%;
       background: #0f172a;
       color: #f8fafc;
-      line-height: 1.65;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      overflow: hidden;
     }
-    .container {
-      max-width: 760px;
-      margin: 0 auto;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-    }
-    h1 {
-      margin: 0 0 10px;
-      font-size: 22px;
-      color: #4ade80;
-    }
-    .subtitle {
-      margin: 0 0 20px;
-      color: #cbd5e1;
-      font-size: 14px;
-    }
-    .install-box {
-      background: #0f172a;
-      border: 2px dashed #38bdf8;
-      border-radius: 12px;
-      padding: 20px;
-      text-align: center;
-      margin-bottom: 20px;
-    }
-    .primary-install-btn {
-      display: inline-block;
+    #game-stage {
       width: 100%;
-      max-width: 380px;
-      padding: 15px 22px;
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #ffffff;
-      font-size: 17px;
-      font-weight: 700;
-      border: none;
-      border-radius: 10px;
-      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
-      cursor: pointer;
-    }
-    .primary-install-btn:active {
-      transform: scale(0.98);
-    }
-    .drag-sub {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid #1e293b;
-      font-size: 13px;
-      color: #94a3b8;
-    }
-    .bookmark-link-inline {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 6px 14px;
-      background: #1e3a8a;
-      color: #93c5fd;
-      border: 1px solid #3b82f6;
-      border-radius: 6px;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 13px;
-    }
-    .guide-box {
-      display: none;
-      background: #052e16;
-      border: 1px solid #22c55e;
-      border-radius: 10px;
-      padding: 16px 18px;
-      margin-bottom: 18px;
-      font-size: 13px;
-      color: #dcfce7;
-    }
-    .guide-box h3 {
-      margin: 0 0 8px;
-      font-size: 15px;
-      color: #4ade80;
-    }
-    .guide-box ol {
-      margin: 0;
-      padding-left: 20px;
-    }
-    .guide-box li {
-      margin-bottom: 6px;
-    }
-    .code-preview {
-      width: 100%;
-      margin-top: 10px;
-      padding: 8px;
-      background: #020617;
-      color: #38bdf8;
-      border: 1px solid #334155;
-      border-radius: 6px;
-      font-family: monospace;
-      font-size: 11px;
-      resize: none;
-    }
-    .steps {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
-    }
-    .steps h2 {
-      margin: 0 0 10px;
-      font-size: 16px;
-      color: #fbbf24;
-    }
-    .steps ol {
-      margin: 0;
-      padding-left: 20px;
-      color: #e2e8f0;
-      font-size: 14px;
-    }
-    .steps li {
-      margin-bottom: 8px;
-    }
-    .actions {
+      height: 100%;
       display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 14px;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
-    button.action-btn {
-      padding: 10px 14px;
-      border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      background: #3b82f6;
-      color: #fff;
-    }
-    button.action-btn.secondary {
-      background: #475569;
-    }
-    .msg {
-      font-size: 13px;
-      color: #4ade80;
-      align-self: center;
-      min-height: 20px;
+    #stage-canvas {
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 680px;
+      background: #090d16;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      display: block;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>鍵盤錄製 / 向外畫圈 跨裝置書籤工具 (v23)</h1>
-    <p class="subtitle">支援電腦、手機、平板瀏覽器。開啟此網頁後點選下方按鈕確認加入書籤，即可在任何遊戲頁面啟動，且每次開啟皆固定於畫面<strong>右上角</strong>。</p>
-
-    <div class="install-box">
-      <button id="btn-prompt-bookmark" type="button" class="primary-install-btn">點我確認加入書籤（手機 / 平板 / 電腦）</button>
-      <div class="drag-sub">
-        電腦版使用者也可直接按住下方連結拖曳至書籤列：<br />
-        <a id="bookmarklet-link" class="bookmark-link-inline" href="javascript:void(0)">鍵盤錄製 / 畫圈 v23</a>
-      </div>
-    </div>
-
-    <div id="mobile-guide" class="guide-box">
-      <h3>已複製書籤執行碼！請依裝置完成最後一步：</h3>
-      <ol>
-        <li><strong>手機 / 平板（Chrome / Safari / Edge）：</strong>先將本網頁「加入書籤（我的最愛）」，接著打開書籤管理員「編輯」剛剛存的書籤，把原本的「網址」整段刪除並貼上已複製的程式碼，儲存即可。</li>
-        <li><strong>電腦版瀏覽器：</strong>按下 <code>Ctrl + D</code>（Mac 為 <code>Cmd + D</code>）加入書籤，點選「更多 / 編輯」，將「網址」欄位替換為已複製的程式碼後儲存。</li>
-        <li><strong>在遊戲頁面啟動：</strong>進入遊戲網頁後，從書籤列或網址列輸入書籤名稱點選執行，面板即會固定出現在<strong>右上角</strong>。</li>
-      </ol>
-      <textarea id="code-box" class="code-preview" rows="3" readonly></textarea>
-    </div>
-
-    <div class="steps">
-      <h2>功能與操作說明</h2>
-      <ol>
-        <li><strong>固定右上角顯示：</strong>不論手機直屏、橫屏、平板或電腦螢幕，開啟與收合時一律固定在畫面右上角，不遮擋中央操作區（支援滑鼠與手指觸控拖曳微調）。</li>
-        <li><strong>村莊自動走位：</strong>支援自訂「往左秒數（預設 3 秒）」與「往上秒數（預設 1 秒）」，走完自動銜接選圖與出戰。</li>
-      </ol>
-      <div class="actions">
-        <button id="btn-test" type="button" class="action-btn">在本頁直接開啟外掛面板</button>
-        <button id="btn-copy" type="button" class="action-btn secondary">再次複製書籤執行碼</button>
-        <span id="msg" class="msg"></span>
-      </div>
-    </div>
+  <div id="game-stage">
+    <canvas id="stage-canvas" width="1280" height="720"></canvas>
   </div>
 
   <script>
@@ -385,7 +230,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;left:auto;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:304px;max-width:92vw;max-height:85vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;touch-action:none;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v23</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v24</span>' +
             '<div style="display:flex;align-items:center;gap:4px;">' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
@@ -587,7 +432,6 @@
           '</div>';
         (d.body || d.documentElement).appendChild(ui);
 
-        // 每個裝置啟動或收合展開時一律固定在右上角
         function snapToTopRight() {
           ui.style.top = '12px';
           ui.style.right = '12px';
@@ -598,7 +442,6 @@
         window.addEventListener('resize', snapToTopRight);
         window.addEventListener('orientationchange', snapToTopRight);
 
-        // 支援滑鼠與手機/平板觸控拖曳微調
         (function setupDrag() {
           var hdrEl = d.getElementById('m-hdr');
           if (!hdrEl) return;
@@ -2218,7 +2061,7 @@
             return true;
           }
           if (curRate > desired && minusBtn) {
-            var stepsDown = Math.min(10, curRate - curRate);
+            var stepsDown = Math.min(10, curRate - desired);
             for (var dn = 0; dn < stepsDown; dn++) {
               var mr = minusBtn.getBoundingClientRect();
               simulateRealMouseClick(minusBtn, mr.left + mr.width / 2, mr.top + mr.height / 2);
@@ -3503,53 +3346,11 @@
         updEUI();
       }
 
-      var rawScript = '(' + runMacroTool.toString() + ')()';
-      var bookmarkletHref = 'javascript:' + encodeURIComponent(rawScript);
-      var linkEl = document.getElementById('bookmarklet-link');
-      var codeBoxEl = document.getElementById('code-box');
-      var mobileGuideEl = document.getElementById('mobile-guide');
-      var msgEl = document.getElementById('msg');
-
-      linkEl.setAttribute('href', bookmarkletHref);
-      codeBoxEl.value = bookmarkletHref;
-
-      function copyBookmarkCode(callback) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(bookmarkletHref).then(function () {
-            if (callback) callback(true);
-          }).catch(function () {
-            codeBoxEl.select();
-            try { document.execCommand('copy'); } catch (_) {}
-            if (callback) callback(true);
-          });
-        } else {
-          codeBoxEl.select();
-          try { document.execCommand('copy'); } catch (_) {}
-          if (callback) callback(true);
-        }
-      }
-
-      document.getElementById('btn-prompt-bookmark').addEventListener('click', function () {
-        var ok = window.confirm('確定要將「鍵盤錄製 / 畫圈 v23」加入書籤嗎？\n\n按下「確定」後將自動複製書籤執行碼，並顯示手機 / 平板 / 電腦加入書籤步驟。');
-        if (!ok) return;
-        copyBookmarkCode(function () {
-          mobileGuideEl.style.display = 'block';
-          msgEl.textContent = '已複製書籤執行碼！請依上方綠色框步驟貼入書籤網址';
-          mobileGuideEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        });
-      });
-
-      document.getElementById('btn-test').addEventListener('click', function () {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', runMacroTool);
+      } else {
         runMacroTool();
-        msgEl.textContent = '已在本頁右上角開啟外掛面板';
-      });
-
-      document.getElementById('btn-copy').addEventListener('click', function () {
-        copyBookmarkCode(function () {
-          mobileGuideEl.style.display = 'block';
-          msgEl.textContent = '已複製書籤執行碼';
-        });
-      });
+      }
     })();
   </script>
 </body>
