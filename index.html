@@ -2,43 +2,135 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>鍵盤錄製 / 向外畫圈 外掛面板 (v24)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鍵盤錄製 / 向外畫圈 書籤安裝器 (v22.2)</title>
   <style>
     * { box-sizing: border-box; }
-    html, body {
+    body {
       margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
+      padding: 36px 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
       background: #0f172a;
       color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      overflow: hidden;
+      line-height: 1.65;
     }
-    #game-stage {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
-    #stage-canvas {
-      width: 100%;
-      max-width: 1120px;
-      height: 100%;
-      max-height: 680px;
-      background: #090d16;
-      border: 1px solid #1e293b;
+    h1 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      color: #4ade80;
+    }
+    .subtitle {
+      margin: 0 0 24px;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+    .drag-box {
+      background: #0f172a;
+      border: 2px dashed #38bdf8;
       border-radius: 12px;
-      display: block;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .bookmark-btn {
+      display: inline-block;
+      padding: 14px 26px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+      cursor: grab;
+    }
+    .bookmark-btn:active {
+      cursor: grabbing;
+    }
+    .drag-hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .steps {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+    .steps h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: #fbbf24;
+    }
+    .steps ol {
+      margin: 0;
+      padding-left: 20px;
+      color: #e2e8f0;
+      font-size: 14px;
+    }
+    .steps li {
+      margin-bottom: 8px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #3b82f6;
+      color: #fff;
+    }
+    button.secondary {
+      background: #475569;
+    }
+    .msg {
+      font-size: 13px;
+      color: #4ade80;
+      align-self: center;
+      min-height: 20px;
     }
   </style>
 </head>
 <body>
-  <div id="game-stage">
-    <canvas id="stage-canvas" width="1280" height="720"></canvas>
+  <div class="container">
+    <h1>鍵盤錄製 / 向外畫圈書籤安裝器 (v22.2)</h1>
+    <p class="subtitle">v22.2 調整：戰鬥中只點「立即前往」與「立即結算」；死亡後才點「回到奇岩內城」；火龍窟僅在手動勾選時點擊。</p>
+
+    <div class="drag-box">
+      <a id="bookmarklet-link" class="bookmark-btn" href="javascript:void(0)">鍵盤錄製 / 畫圈 v22.2</a>
+      <div class="drag-hint">按住上方綠色按鈕，直接拖到瀏覽器最上方的「書籤列／我的最愛列」放開</div>
+    </div>
+
+    <div class="steps">
+      <h2>使用方式</h2>
+      <ol>
+        <li>將上方綠色按鈕拖曳到書籤列，或在遊戲分頁開啟書籤即可注入面板。</li>
+        <li>若某些網站封鎖書籤列直接執行，也可點下方「複製編碼後 Bookmarklet 碼」後貼到書籤網址列使用。</li>
+      </ol>
+      <div class="actions">
+        <button id="btn-test" type="button">在本頁測試開啟面板</button>
+        <button id="btn-copy" type="button" class="secondary">複製編碼後 Bookmarklet 碼</button>
+        <span id="msg" class="msg"></span>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -55,6 +147,7 @@
         var AB_K = 'l_survivor_auto_battle_cfg_v2';
         var NPC_CAL_K = 'l_survivor_npc_cal_v1';
         var MAP_CAL_K = 'l_survivor_map_cal_v1';
+        var POS_K = 'l_survivor_ui_pos_v1';
         var FT = 600;
         var MIN_RATE = 1;
         var MAX_RATE = 10;
@@ -227,10 +320,10 @@
 
         var ui = d.createElement('div');
         ui.id = id;
-        ui.style.cssText = 'position:fixed;top:12px;right:12px;left:auto;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:304px;max-width:92vw;max-height:85vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;';
+        ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:304px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
-          '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;touch-action:none;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v24</span>' +
+          '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;">' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v22.2</span>' +
             '<div style="display:flex;align-items:center;gap:4px;">' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
@@ -404,9 +497,9 @@
               '<div id="sk-pick-st" style="margin-top:5px;font-size:11px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">等待「請選擇一項強化」出現中</div>' +
             '</div>' +
             '<div style="background:#111827;border:1px solid #374151;border-radius:6px;padding:8px;margin-bottom:8px;">' +
-              '<div style="margin-bottom:6px;font-size:12px;color:#fbbf24;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-clr" type="checkbox" checked><span>過關自動點「立即前往/結算」/ 結算自動停</span></label></div>' +
+              '<div style="margin-bottom:6px;font-size:12px;color:#fbbf24;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-clr" type="checkbox" checked><span>戰鬥只點「立即前往/結算」；死亡點「回到奇岩內城」</span></label></div>' +
               '<div style="background:#1f2937;border:1px solid #374151;border-radius:4px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:4px;">' +
-                '<div style="font-size:11px;color:#fca5a5;font-weight:bold;">火龍窟裂隙結算選項（勾選後自動選擇）</div>' +
+                '<div style="font-size:11px;color:#fca5a5;font-weight:bold;">火龍窟裂隙結算選項（僅在手動勾選時點擊）</div>' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#fde68a;">' +
                   '<input id="c-fire-cave" type="checkbox">' +
                   '<span>自動點「立即進入火龍窟」</span>' +
@@ -420,7 +513,7 @@
                 '<button id="b-cal" style="flex:1;padding:4px 6px;cursor:pointer;background:#4f46e5;color:#fff;border:none;border-radius:4px;font-size:11px;">校準立即前往</button>' +
                 '<button id="b-cal-clr" style="padding:4px 8px;cursor:pointer;background:#475569;color:#fff;border:none;border-radius:4px;font-size:11px;">重設</button>' +
               '</div>' +
-              '<div id="cal-st" style="margin-top:4px;font-size:11px;color:#9ca3af;">偵測狀態：等待橫幅出現中</div>' +
+              '<div id="cal-st" style="margin-top:4px;font-size:11px;color:#9ca3af;">偵測狀態：戰鬥僅抓立即前往/立即結算；死亡抓回到奇岩內城</div>' +
             '</div>' +
             '<div style="margin-bottom:6px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-scr" type="checkbox" checked><span>遊戲畫面停止時自動暫停</span></label></div>' +
             '<div style="margin-bottom:8px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-skl" type="checkbox" checked><span>點技能/選卡暫停後接續</span></label></div>' +
@@ -432,15 +525,21 @@
           '</div>';
         (d.body || d.documentElement).appendChild(ui);
 
-        function snapToTopRight() {
-          ui.style.top = '12px';
-          ui.style.right = '12px';
-          ui.style.left = 'auto';
-          ui.style.bottom = 'auto';
+        function applySavedUiPosition() {
+          try {
+            var saved = JSON.parse(localStorage.getItem(POS_K) || 'null');
+            if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+              var vw = window.innerWidth || 1280;
+              var vh = window.innerHeight || 720;
+              var l = Math.min(Math.max(0, vw - 90), Math.max(0, saved.left));
+              var t = Math.min(Math.max(0, vh - 40), Math.max(0, saved.top));
+              ui.style.left = l + 'px';
+              ui.style.top = t + 'px';
+              ui.style.right = 'auto';
+            }
+          } catch (_) {}
         }
-        snapToTopRight();
-        window.addEventListener('resize', snapToTopRight);
-        window.addEventListener('orientationchange', snapToTopRight);
+        applySavedUiPosition();
 
         (function setupDrag() {
           var hdrEl = d.getElementById('m-hdr');
@@ -448,52 +547,40 @@
           var isDragging = false;
           var dx = 0, dy = 0;
 
-          function beginDrag(clientX, clientY, target) {
-            if (target && target.closest && target.closest('button, input, select')) return false;
+          hdrEl.addEventListener('mousedown', function (e) {
+            if (e.button !== 0) return;
+            if (e.target && e.target.closest && e.target.closest('button, input, select')) return;
             var rect = ui.getBoundingClientRect();
             isDragging = true;
-            dx = clientX - rect.left;
-            dy = clientY - rect.top;
+            dx = e.clientX - rect.left;
+            dy = e.clientY - rect.top;
             ui.style.left = rect.left + 'px';
             ui.style.top = rect.top + 'px';
             ui.style.right = 'auto';
-            return true;
-          }
+            e.preventDefault();
+          });
 
-          function moveDrag(clientX, clientY) {
+          window.addEventListener('mousemove', function (e) {
             if (!isDragging) return;
             var vw = window.innerWidth || 1280;
             var vh = window.innerHeight || 720;
-            var nl = Math.min(Math.max(0, vw - 90), Math.max(0, clientX - dx));
-            var nt = Math.min(Math.max(0, vh - 36), Math.max(0, clientY - dy));
+            var nl = Math.min(Math.max(0, vw - 90), Math.max(0, e.clientX - dx));
+            var nt = Math.min(Math.max(0, vh - 36), Math.max(0, e.clientY - dy));
             ui.style.left = nl + 'px';
             ui.style.top = nt + 'px';
             ui.style.right = 'auto';
-          }
+          });
 
-          hdrEl.addEventListener('mousedown', function (e) {
-            if (e.button !== 0) return;
-            if (beginDrag(e.clientX, e.clientY, e.target)) e.preventDefault();
-          });
-          window.addEventListener('mousemove', function (e) {
-            moveDrag(e.clientX, e.clientY);
-          });
           window.addEventListener('mouseup', function () {
+            if (!isDragging) return;
             isDragging = false;
-          });
-
-          hdrEl.addEventListener('touchstart', function (e) {
-            if (!e.touches || !e.touches.length) return;
-            var t = e.touches[0];
-            if (beginDrag(t.clientX, t.clientY, e.target)) e.preventDefault();
-          }, { passive: false });
-          window.addEventListener('touchmove', function (e) {
-            if (!isDragging || !e.touches || !e.touches.length) return;
-            var t = e.touches[0];
-            moveDrag(t.clientX, t.clientY);
-          }, { passive: true });
-          window.addEventListener('touchend', function () {
-            isDragging = false;
+            try {
+              var rect = ui.getBoundingClientRect();
+              localStorage.setItem(POS_K, JSON.stringify({
+                left: Math.round(rect.left),
+                top: Math.round(rect.top)
+              }));
+            } catch (_) {}
           });
         })();
 
@@ -555,8 +642,8 @@
           }
           currentMobRate = clampRate(currentMobRate);
           currentDifficulty = sAbDiff.value || '普通';
-          var leftVal = clampWalkSec(iAbLeft ? iAbLeft.value : 3, 3);
-          var upVal = clampWalkSec(iAbUp ? iAbUp.value : 1, 1);
+          var leftVal = clampWalkSec(iAbLeft ? iAbLeft.value : abCfg.leftSec, 3);
+          var upVal = clampWalkSec(iAbUp ? iAbUp.value : abCfg.upSec, 1);
           abCfg = {
             enabled: !!cAbEn.checked,
             autoNpc: !!cAbNpc.checked,
@@ -660,9 +747,16 @@
           abSt.style.color = '#38bdf8';
         }
 
-        [cAbEn, cAbNpc, iAbLeft, iAbUp, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage].forEach(function (el) {
+        [cAbEn, cAbNpc, iAbLeft, iAbUp, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cClr].forEach(function (el) {
           if (el) {
-            el.addEventListener('change', function () { syncAbCfgFromUI(el); });
+            el.addEventListener('change', function () {
+              if (el === cClr) {
+                settleConfirmCount = 0;
+                bannerActive = false;
+                updCalText();
+              }
+              syncAbCfgFromUI(el);
+            });
             if (el === iAbLeft || el === iAbUp) {
               el.addEventListener('input', function () { syncAbCfgFromUI(el); });
             }
@@ -917,14 +1011,17 @@
             return;
           }
           var c = loadCal();
-          if (calMode) {
+          if (!cClr.checked) {
+            calSt.textContent = '已關閉「立即前往/立即結算」與「死亡回城」自動點';
+            calSt.style.color = '#9ca3af';
+          } else if (calMode) {
             calSt.textContent = '請在橫幅出現時，點一下「[ 立即前往 ]」字樣...';
             calSt.style.color = '#fbbf24';
           } else if (c) {
             calSt.textContent = '已校準 [立即前往]：(' + Math.round(c.rx * 100) + '%, ' + Math.round(c.ry * 100) + '%)';
             calSt.style.color = '#4ade80';
           } else {
-            calSt.textContent = '待機監控中（立即前往/結算/火龍窟）';
+            calSt.textContent = '戰鬥僅抓立即前往/立即結算；死亡抓回到奇岩內城';
             calSt.style.color = '#9ca3af';
           }
         }
@@ -963,7 +1060,7 @@
             hdr.children[1].children[1].style.display = '';
             bCol.textContent = '收合';
           }
-          snapToTopRight();
+          applySavedUiPosition();
         }
         bCol.onclick = function (e) { e.stopPropagation(); setCol(!col); };
 
@@ -1661,85 +1758,6 @@
           }, 0);
         }
 
-        function analyzeBannerOnCanvas(c) {
-          var W = 240, H = 135;
-          var ctx = getScratchContext(W, H);
-          if (!ctx) return null;
-          ctx.drawImage(c, 0, 0, W, H);
-          var img = ctx.getImageData(0, 0, W, H).data;
-
-          function isDark(x, y) {
-            var idx = (y * W + x) * 4;
-            var r = img[idx], g = img[idx + 1], b = img[idx + 2];
-            return r < 52 && g < 52 && b < 62 && Math.abs(r - g) < 12 && Math.abs(g - b) < 12;
-          }
-          function isGold(x, y) {
-            var idx = (y * W + x) * 4;
-            var r = img[idx], g = img[idx + 1], b = img[idx + 2];
-            return r > 188 && g > 142 && b < 98 && (r - b) > 105;
-          }
-          function isBrightWhite(x, y) {
-            var idx = (y * W + x) * 4;
-            var r = img[idx], g = img[idx + 1], b = img[idx + 2];
-            return r > 212 && g > 212 && b > 212;
-          }
-
-          var bandRows = [];
-          for (var y = Math.floor(H * 0.06); y <= Math.floor(H * 0.34); y++) {
-            var darkCnt = 0, goldCnt = 0, whiteCnt = 0, spanCnt = 0;
-            for (var x = Math.floor(W * 0.22); x <= Math.floor(W * 0.78); x += 2) {
-              spanCnt++;
-              if (isDark(x, y)) darkCnt++;
-              else if (isGold(x, y)) goldCnt++;
-              else if (isBrightWhite(x, y)) whiteCnt++;
-            }
-            if (darkCnt / spanCnt > 0.75) {
-              bandRows.push({ y: y, gold: goldCnt, white: whiteCnt });
-            }
-          }
-
-          if (bandRows.length < 8 || bandRows.length > 26) return null;
-
-          var topY = bandRows[0].y;
-          var botY = bandRows[bandRows.length - 1].y;
-          if (botY - topY > bandRows.length * 1.25) return null;
-
-          var totalGold = 0, totalWhite = 0;
-          var leftTitleGold = 0;
-          var nextBtnGold = [];
-          var rightBtnGold = [];
-
-          var firstRowBot = topY + Math.max(4, Math.floor((botY - topY) * 0.50));
-
-          for (var yy = topY; yy <= botY; yy++) {
-            for (var xx = Math.floor(W * 0.12); xx <= Math.floor(W * 0.88); xx += 2) {
-              if (isGold(xx, yy)) {
-                totalGold++;
-                if (yy <= firstRowBot) {
-                  if (xx >= Math.floor(W * 0.12) && xx <= Math.floor(W * 0.38)) {
-                    leftTitleGold++;
-                  } else if (xx >= Math.floor(W * 0.48) && xx <= Math.floor(W * 0.72)) {
-                    nextBtnGold.push({ rx: xx / W, ry: yy / H });
-                  } else if (xx > Math.floor(W * 0.72) && xx <= Math.floor(W * 0.88)) {
-                    rightBtnGold.push({ rx: xx / W, ry: yy / H });
-                  }
-                }
-              } else if (isBrightWhite(xx, yy)) {
-                totalWhite++;
-              }
-            }
-          }
-
-          if (leftTitleGold < 4 || totalWhite < 10 || totalGold < 9) return null;
-
-          return {
-            hasNextBtn: nextBtnGold.length >= 2 || rightBtnGold.length < 5,
-            nextPts: nextBtnGold,
-            rightPts: rightBtnGold,
-            centerYRatio: ((topY + firstRowBot) / 2) / H
-          };
-        }
-
         function findVisibleNodeByExactOrPartialText(keywords, maxLen, exactFirst) {
           var limitLen = maxLen || 60;
           var roots = collectAllSearchableRoots();
@@ -1833,9 +1851,10 @@
           return best;
         }
 
-        function findStageNextOrSettleButton() {
+        // v22.2：戰鬥中僅鎖定「立即前往」與「立即結算」
+        function findBattleImmediateButton() {
           var roots = collectAllSearchableRoots();
-          var keywords = ['立即前往', '立即結算', '下一關', '繼續挑戰', '前往下一關', '領取結算', '確認結算'];
+          var keywords = ['立即前往', '立即結算'];
           var best = null;
           var bestLen = 9999;
           for (var rIdx = 0; rIdx < roots.length; rIdx++) {
@@ -1916,12 +1935,10 @@
           return detectCanvasCenterModal(c);
         }
 
-        function findReturnVillageButton() {
-          var giveUpBtn = findGiveUpVillageButton();
-          if (giveUpBtn) return giveUpBtn;
-
-          var exactHit = findVisibleNodeByExactOrPartialText(['回到奇岩內城', '回到說話之島', '回到妖精森林', '回到古魯丁', '回到奇岩', '回到沙漠', '回到龍之谷', '回到海音', '回到村莊', '回村莊'], 18, false);
-          if (exactHit) return exactHit;
+        // v22.2：死亡時優先點「回到奇岩內城」
+        function findDeathReturnTownButton() {
+          var townBtn = findVisibleNodeByExactOrPartialText(['回到奇岩內城'], 20, false);
+          if (townBtn) return townBtn;
 
           var roots = collectAllSearchableRoots();
           for (var rIdx = 0; rIdx < roots.length; rIdx++) {
@@ -1932,7 +1949,7 @@
               if (ui && ui.contains(el)) continue;
               if (!isElementVisible(el)) continue;
               var txt = getElementOwnOrText(el);
-              if (txt && txt.length >= 3 && txt.length <= 14 && /^回到\S+$/.test(txt)) {
+              if (txt && txt.indexOf('奇岩內城') !== -1 && txt.length <= 24) {
                 return el;
               }
             }
@@ -1940,11 +1957,12 @@
           return null;
         }
 
+        function isDeathScreen() {
+          return !!findVisibleNodeByExactOrPartialText(['你倒下了', '本局沒有拾取道具', '重新挑戰'], 25, false);
+        }
+
         function isDeathOrSettlementScreen() {
-          if (findVisibleNodeByExactOrPartialText(['你倒下了', '本局沒有拾取道具', '重新挑戰', '發現火龍窟裂隙', '立即進入火龍窟', '立即結算'], 30, false)) {
-            return true;
-          }
-          return false;
+          return isDeathScreen() || !!findVisibleNodeByExactOrPartialText(['發現火龍窟裂隙', '立即進入火龍窟', '立即結算'], 30, false);
         }
 
         function selectDifficultyOption(targetDiff) {
@@ -2477,7 +2495,6 @@
           }
         }
 
-        // 固定「往左 X 秒 → 往上 Y 秒」，不找人物
         var walkSeqDone = false;
         var walkSeqRunning = false;
         var upWalkTimer = null;
@@ -2582,46 +2599,57 @@
 
         var lastDeathClickAt = 0;
 
+        // v22.2：僅在死亡畫面或手動勾選火龍窟/放棄回村時處理
         function checkAutoBattleEntry() {
           var now = performance.now();
 
-          if (isDeathOrSettlementScreen()) {
-            var wantFireCave = !!(cFireCave && cFireCave.checked);
-            var wantGiveupVillage = !!(cGiveupVillage && cGiveupVillage.checked);
-            var fireBtn = findFireCaveEnterButton();
-            var giveupBtn = findGiveUpVillageButton();
+          if (!cClr.checked) {
+            return;
+          }
 
-            if (wantFireCave && fireBtn && (now - lastDeathClickAt > 1200)) {
-              lastDeathClickAt = now;
-              var fr = fireBtn.getBoundingClientRect();
-              simulateRealMouseClick(fireBtn, fr.left + fr.width / 2, fr.top + fr.height / 2);
-              battleAutoTriggered = false;
-              resetAutoEnterState();
-              if (movePlay) stopMove('已點立即進入火龍窟');
-              if (ePlay) stopE();
-              updCalText('已點「' + (getElementOwnOrText(fireBtn) || '立即進入火龍窟') + '」');
-              updAbStatus('已點「立即進入火龍窟」，準備進入火龍窟...', '#fbbf24');
-              return;
-            }
+          var wantFireCave = !!(cFireCave && cFireCave.checked);
+          var wantGiveupVillage = !!(cGiveupVillage && cGiveupVillage.checked);
+          var fireBtn = wantFireCave ? findFireCaveEnterButton() : null;
+          var giveupBtn = wantGiveupVillage ? findGiveUpVillageButton() : null;
 
-            if (wantGiveupVillage && giveupBtn && (now - lastDeathClickAt > 1200)) {
-              lastDeathClickAt = now;
-              var gr = giveupBtn.getBoundingClientRect();
-              simulateRealMouseClick(giveupBtn, gr.left + gr.width / 2, gr.top + gr.height / 2);
-              stopForSettlement('已點放棄回到村莊，已停止');
-              updCalText('已點「' + (getElementOwnOrText(giveupBtn) || '放棄回到村莊') + '」');
-              return;
-            }
+          if (wantFireCave && fireBtn && !bannerActive && now >= bannerCooldownUntil && (now - lastDeathClickAt > 1200)) {
+            lastDeathClickAt = now;
+            bannerActive = true;
+            bannerCooldownUntil = now + 4500;
+            battleGraceUntil = now + 4500;
+            var fr = fireBtn.getBoundingClientRect();
+            simulateRealMouseClick(fireBtn, fr.left + fr.width / 2, fr.top + fr.height / 2);
+            battleAutoTriggered = false;
+            resetAutoEnterState();
+            if (movePlay) stopMove('已點立即進入火龍窟');
+            if (ePlay) stopE();
+            updCalText('已點「' + (getElementOwnOrText(fireBtn) || '立即進入火龍窟') + '」');
+            updAbStatus('已點「立即進入火龍窟」，準備進入火龍窟...', '#fbbf24');
+            return;
+          }
 
+          if (wantGiveupVillage && giveupBtn && !bannerActive && now >= bannerCooldownUntil && (now - lastDeathClickAt > 1200)) {
+            lastDeathClickAt = now;
+            bannerActive = true;
+            bannerCooldownUntil = now + 4500;
+            var gr = giveupBtn.getBoundingClientRect();
+            simulateRealMouseClick(giveupBtn, gr.left + gr.width / 2, gr.top + gr.height / 2);
+            updCalText('已點「' + (getElementOwnOrText(giveupBtn) || '放棄回到村莊') + '」');
+            stopForSettlement('已點放棄回到村莊，已停止');
+            return;
+          }
+
+          if (isDeathScreen()) {
             if (battleAutoTriggered || movePlay || ePlay || mapCardClickedAt > 0 || modalClosedAt > 0) {
-              stopForSettlement('偵測到倒下/結算，已重設並準備回村走位...');
+              stopForSettlement('偵測到角色倒下，停止戰鬥並準備回到奇岩內城...');
             }
-            var retBtn = findReturnVillageButton();
-            if (retBtn && (now - lastDeathClickAt > 1200)) {
+            var townBtn = findDeathReturnTownButton();
+            if (townBtn && (now - lastDeathClickAt > 1200)) {
               lastDeathClickAt = now;
-              var rr = retBtn.getBoundingClientRect();
-              simulateRealMouseClick(retBtn, rr.left + rr.width / 2, rr.top + rr.height / 2);
-              updAbStatus('已點擊「' + getElementOwnOrText(retBtn) + '」回村，即將重設走位...', '#fbbf24');
+              var rr = townBtn.getBoundingClientRect();
+              simulateRealMouseClick(townBtn, rr.left + rr.width / 2, rr.top + rr.height / 2);
+              updCalText('已點「' + (getElementOwnOrText(townBtn) || '回到奇岩內城') + '」');
+              updAbStatus('死亡已點「回到奇岩內城」...', '#fbbf24');
             }
             return;
           }
@@ -2655,67 +2683,18 @@
             battleAutoTriggered = false;
           }
 
-          if (battleAutoTriggered || movePlay || ePlay || mapCardClickedAt > 0 || modalClosedAt > 0) {
-            var explicitVillage = findVisibleNodeByExactOrPartialText(
-              ['戰場傳送師', '戰局傳送師', '天賦導師', '每日任務官', '挑戰傳送師', '榮譽榜管理員', '更新公告員'],
-              50,
-              false
-            );
-            if (explicitVillage) {
-              battleAutoTriggered = false;
-              resetAutoEnterState();
-              if (movePlay) stopMove('已回村莊，停止戰鬥移動');
-              if (ePlay) stopE();
-              updAbStatus('已回村莊，重設準備走位...', '#38bdf8');
-              if (cAbEn && cAbEn.checked && mapCalStep === 0) {
-                handleVillageWalkStep(now);
-              }
-            }
-            return;
-          }
-
-          if (cAbEn && cAbEn.checked && !battleAutoTriggered && mapCalStep === 0) {
+          if (cAbEn && cAbEn.checked && !battleAutoTriggered && mapCalStep === 0 && !movePlay && !ePlay) {
             if (!findVisibleNodeByExactOrPartialText(['請選擇一項強化', '首領被擊敗'], 30, false)) {
               handleVillageWalkStep(now);
             }
           }
         }
 
+        // v22.2：戰鬥中只點「立即前往」與「立即結算」
         function checkAndHandleStageBanner() {
           var now = performance.now();
           checkAutoBattleEntry();
           checkAndPickLevelUpSkill(now);
-
-          var wantFireCave = !!(cFireCave && cFireCave.checked);
-          var wantGiveupVillage = !!(cGiveupVillage && cGiveupVillage.checked);
-          var fireBtn = findFireCaveEnterButton();
-          var giveupBtn = findGiveUpVillageButton();
-
-          if (!bannerActive && now >= bannerCooldownUntil) {
-            if (wantFireCave && fireBtn) {
-              bannerActive = true;
-              bannerCooldownUntil = now + 4500;
-              battleGraceUntil = now + 4500;
-              var fr = fireBtn.getBoundingClientRect();
-              simulateRealMouseClick(fireBtn, fr.left + fr.width / 2, fr.top + fr.height / 2);
-              battleAutoTriggered = false;
-              resetAutoEnterState();
-              if (movePlay) stopMove('已點立即進入火龍窟');
-              if (ePlay) stopE();
-              updCalText('已點「' + (getElementOwnOrText(fireBtn) || '立即進入火龍窟') + '」');
-              updAbStatus('已點「立即進入火龍窟」，準備進入火龍窟...', '#fbbf24');
-              return;
-            }
-            if (wantGiveupVillage && giveupBtn) {
-              bannerActive = true;
-              bannerCooldownUntil = now + 4500;
-              var gr = giveupBtn.getBoundingClientRect();
-              simulateRealMouseClick(giveupBtn, gr.left + gr.width / 2, gr.top + gr.height / 2);
-              updCalText('已點「' + (getElementOwnOrText(giveupBtn) || '放棄回到村莊') + '」');
-              stopForSettlement('已點放棄回到村莊，已停止');
-              return;
-            }
-          }
 
           if (!cClr.checked || calMode) {
             bannerActive = false;
@@ -2723,87 +2702,27 @@
             return;
           }
 
-          var nextDom = findStageNextOrSettleButton();
-          var settleDom = findDomByText(['你倒下了', '本局沒有拾取道具', '重新挑戰'], 25);
-
-          var c = d.querySelector('canvas');
-          var crect = c ? c.getBoundingClientRect() : null;
-          var canvasBanner = null;
-          if (!nextDom && !settleDom && c && c.width && c.height && crect && crect.width > 0 && crect.height > 0) {
-            try { canvasBanner = analyzeBannerOnCanvas(c); } catch (_) { canvasBanner = null; }
-          }
-
-          var hasSettleSignal = !!settleDom;
-
-          if (!hasSettleSignal) {
-            settleConfirmCount = 0;
-          }
-
-          var isBannerPresentNow = !!(nextDom || hasSettleSignal || canvasBanner);
-          if (!isBannerPresentNow) {
+          var battleBtn = findBattleImmediateButton();
+          if (!battleBtn) {
             bannerActive = false;
             return;
           }
 
           if (bannerActive || now < bannerCooldownUntil) return;
 
-          if (nextDom) {
-            settleConfirmCount = 0;
-            bannerActive = true;
-            bannerCooldownUntil = now + 4500;
-            battleGraceUntil = now + 4500;
-            var r1 = nextDom.getBoundingClientRect();
-            var nextLabel = getElementOwnOrText(nextDom) || '立即前往';
-            simulateRealMouseClick(nextDom, r1.left + r1.width / 2, r1.top + r1.height / 2);
-            if (nextLabel.indexOf('結算') !== -1) {
-              updCalText('已點「' + nextLabel + '」，結算處理中...');
-            } else {
-              updCalText('已點「' + nextLabel + '」，繼續下一關...');
-            }
-            return;
-          }
+          bannerActive = true;
+          bannerCooldownUntil = now + 4500;
+          battleGraceUntil = now + 4500;
 
-          if (canvasBanner && canvasBanner.hasNextBtn) {
-            settleConfirmCount = 0;
-            bannerActive = true;
-            bannerCooldownUntil = now + 4500;
-            battleGraceUntil = now + 4500;
-            var cal = loadCal();
-            var gx, gy;
-            if (cal) {
-              gx = crect.left + crect.width * cal.rx;
-              gy = crect.top + crect.height * cal.ry;
-            } else if (canvasBanner.nextPts && canvasBanner.nextPts.length > 0) {
-              var avgX = canvasBanner.nextPts.reduce(function (s, p) { return s + p.rx; }, 0) / canvasBanner.nextPts.length;
-              var avgY = canvasBanner.nextPts.reduce(function (s, p) { return s + p.ry; }, 0) / canvasBanner.nextPts.length;
-              gx = crect.left + crect.width * avgX;
-              gy = crect.top + crect.height * avgY;
-            } else {
-              gx = crect.left + crect.width * 0.62;
-              gy = crect.top + crect.height * canvasBanner.centerYRatio;
-            }
-            simulateRealMouseClick(c, gx, gy);
-            updCalText('偵測到過關橫幅，已點「立即前往 / 下一關」');
-            return;
-          }
+          var r1 = battleBtn.getBoundingClientRect();
+          var btnLabel = getElementOwnOrText(battleBtn) || '立即前往';
+          simulateRealMouseClick(battleBtn, r1.left + r1.width / 2, r1.top + r1.height / 2);
 
-          if (hasSettleSignal) {
-            settleConfirmCount += 1;
-            if (settleConfirmCount < 2) {
-              updCalText('疑似結算信號 (第 1/2 次確認中)...');
-              return;
-            }
-
-            settleConfirmCount = 0;
-            bannerActive = true;
-            bannerCooldownUntil = now + 4500;
-
-            if (settleDom) {
-              var r2 = settleDom.getBoundingClientRect();
-              simulateRealMouseClick(settleDom, r2.left + r2.width / 2, r2.top + r2.height / 2);
-              updCalText('連續 2 次確認結算，已停止執行');
-              stopForSettlement('關卡已結算，已停止（可重新啟用）');
-            }
+          if (btnLabel.indexOf('立即結算') !== -1) {
+            updCalText('已點「立即結算」，結算處理中...');
+            stopForSettlement('已點立即結算，已停止');
+          } else {
+            updCalText('已點「立即前往」，繼續下一關...');
           }
         }
 
@@ -3238,7 +3157,7 @@
           resetAutoEnterState();
           clearETimer();
           updEUI();
-          updAbStatus('狀態：已結算停止，回村莊待命下一次進戰鬥', '#9ca3af');
+          updAbStatus('狀態：已停止，待命下一次進戰鬥', '#9ca3af');
           stopMove(reasonMsg || '已自動停止');
           stopMon();
         }
@@ -3301,7 +3220,6 @@
           battleDetectStreak = 0;
           villageConfirmStreak = 0;
           updAbStatus();
-          snapToTopRight();
 
           updMode();
           updCalText('已完全重置外掛狀態');
@@ -3346,11 +3264,23 @@
         updEUI();
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', runMacroTool);
-      } else {
+      var rawScript = '(' + runMacroTool.toString() + ')()';
+      var bookmarkletHref = 'javascript:' + encodeURIComponent(rawScript);
+      var linkEl = document.getElementById('bookmarklet-link');
+      linkEl.setAttribute('href', bookmarkletHref);
+
+      document.getElementById('btn-test').addEventListener('click', function () {
         runMacroTool();
-      }
+        document.getElementById('msg').textContent = '已在本頁開啟面板（右上角）';
+      });
+
+      document.getElementById('btn-copy').addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(bookmarkletHref).then(function () {
+            document.getElementById('msg').textContent = '已複製編碼後的 Bookmarklet 碼';
+          });
+        }
+      });
     })();
   </script>
 </body>
