@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂外掛拉書籤用(v22.4)</title>
+  <title>天堂外掛拉書籤 (v22.5)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -111,11 +111,11 @@
 </head>
 <body>
   <div class="container">
-    <h1>鍵盤錄製 / 向外畫圈書籤安裝器 (v22.4)</h1>
-    <p class="subtitle">v22.4 調整：各職業技能列新增拖移互換排序（⋮⋮），支援下拉選單與自行輸入；戰鬥只點「立即前往/結算」，死亡點「回到奇岩內城」。</p>
+    <h1>鍵盤錄製 / 向外畫圈書籤安裝器 (v22.5)</h1>
+    <p class="subtitle">v22.5 調整：往左→往上走完後等待 1 秒再點空白鍵一下；保留四職業技能下拉/輸入/拖移互換與原有戰鬥、回城邏輯。</p>
 
     <div class="drag-box">
-      <a id="bookmarklet-link" class="bookmark-btn" href="javascript:void(0)">鍵盤錄製 / 畫圈 v22.4</a>
+      <a id="bookmarklet-link" class="bookmark-btn" href="javascript:void(0)">鍵盤錄製 / 畫圈 v22.5</a>
       <div class="drag-hint">按住上方綠色按鈕，直接拖到瀏覽器最上方的「書籤列／我的最愛列」放開</div>
     </div>
 
@@ -393,7 +393,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v22.4</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v22.5</span>' +
             '<div style="display:flex;align-items:center;gap:4px;">' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
@@ -403,7 +403,7 @@
           '<div id="m-bdy">' +
             '<div style="background:#111827;border:1px solid #f59e0b;border-radius:6px;padding:8px;margin-bottom:8px;">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">' +
-                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 村莊自動出戰（左→上→選圖）</span>' +
+                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 村莊自動出戰（左→上→1s空白鍵）</span>' +
                 '<div style="display:flex;gap:4px;">' +
                   '<button id="b-ab-go" type="button" style="padding:2px 7px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">立即出戰</button>' +
                   '<button id="b-ab-rst" type="button" style="padding:2px 6px;cursor:pointer;background:#475569;color:#fff;border:none;border-radius:4px;font-size:11px;">重設</button>' +
@@ -883,7 +883,7 @@
           var lSec = clampWalkSec(iAbLeft ? iAbLeft.value : abCfg.leftSec, 3);
           var uSec = clampWalkSec(iAbUp ? iAbUp.value : abCfg.upSec, 1);
           if (!cAbEn.checked) {
-            abSt.textContent = '村莊出戰：已關閉（左' + lSec + 's/上' + uSec + 's）' + calNote;
+            abSt.textContent = '村莊出戰：已關閉（左' + lSec + 's/上' + uSec + 's→1s空白）' + calNote;
             abSt.style.color = '#9ca3af';
             return;
           }
@@ -892,7 +892,7 @@
             abSt.style.color = '#4ade80';
             return;
           }
-          abSt.textContent = '待命：左' + lSec + 's→上' + uSec + 's | ' + sAbMap.value + calNote;
+          abSt.textContent = '待命：左' + lSec + 's→上' + uSec + 's→1s空白 | ' + sAbMap.value + calNote;
           abSt.style.color = '#38bdf8';
         }
 
@@ -932,12 +932,29 @@
           updAbStatus('已清除自訂座標', '#9ca3af');
         };
 
+        var walkPostSpaceTimer = null;
+
+        function tapSpaceKeyOnce() {
+          foc();
+          sendK({ type: 'keydown', key: ' ', code: 'Space', keyCode: 32 });
+          sendK({ type: 'keypress', key: ' ', code: 'Space', keyCode: 32, charCode: 32 });
+          autoEnterSpaceTimer = setTimeout(function () {
+            autoEnterSpaceTimer = null;
+            sendK({ type: 'keyup', key: ' ', code: 'Space', keyCode: 32 });
+          }, 50);
+        }
+
         function stopAutoEnterMovement() {
           if (autoEnterWalkTimer) {
             clearTimeout(autoEnterWalkTimer);
             autoEnterWalkTimer = null;
           }
+          if (walkPostSpaceTimer) {
+            clearTimeout(walkPostSpaceTimer);
+            walkPostSpaceTimer = null;
+          }
           if (autoEnterSpaceTimer) {
+            clearTimeout(autoEnterSpaceTimer);
             clearInterval(autoEnterSpaceTimer);
             autoEnterSpaceTimer = null;
           }
@@ -2815,6 +2832,10 @@
             clearTimeout(upWalkTimer);
             upWalkTimer = null;
           }
+          if (walkPostSpaceTimer) {
+            clearTimeout(walkPostSpaceTimer);
+            walkPostSpaceTimer = null;
+          }
           stopAutoEnterMovement();
         }
 
@@ -2851,10 +2872,20 @@
               if (upSec > 0) {
                 sendK({ type: 'keyup', key: 'w', code: 'KeyW', keyCode: 87 });
               }
-              walkSeqRunning = false;
-              walkSeqDone = true;
-              autoEnterStage = 'walk_done';
-              updAbStatus('已完成左 ' + leftSec + 's → 上 ' + upSec + 's 走位', '#4ade80');
+              if (!walkSeqRunning) return;
+
+              autoEnterStage = 'waiting_space';
+              updAbStatus('已往上走 ' + upSec + 's，等待 1 秒後點空白鍵...', '#fbbf24');
+
+              walkPostSpaceTimer = setTimeout(function () {
+                walkPostSpaceTimer = null;
+                if (!walkSeqRunning) return;
+                tapSpaceKeyOnce();
+                walkSeqRunning = false;
+                walkSeqDone = true;
+                autoEnterStage = 'walk_done';
+                updAbStatus('已完成左 ' + leftSec + 's → 上 ' + upSec + 's → 1s 空白鍵', '#4ade80');
+              }, 1000);
             }, Math.round(upSec * 1000));
           }, Math.round(leftSec * 1000));
         }
