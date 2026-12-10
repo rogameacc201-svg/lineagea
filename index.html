@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>鍵盤錄製 / 向外畫圈 書籤安裝器 (v22.3)</title>
+  <title>天堂外掛拉書籤用(v22.4)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -111,11 +111,11 @@
 </head>
 <body>
   <div class="container">
-    <h1>鍵盤錄製 / 向外畫圈書籤安裝器 (v22.3)</h1>
-    <p class="subtitle">v22.3 調整：指定技能加入「騎士 / 王族 / 妖精 / 法師」職業切換，支援下拉選單與自行輸入；戰鬥只點「立即前往/結算」，死亡點「回到奇岩內城」。</p>
+    <h1>鍵盤錄製 / 向外畫圈書籤安裝器 (v22.4)</h1>
+    <p class="subtitle">v22.4 調整：各職業技能列新增拖移互換排序（⋮⋮），支援下拉選單與自行輸入；戰鬥只點「立即前往/結算」，死亡點「回到奇岩內城」。</p>
 
     <div class="drag-box">
-      <a id="bookmarklet-link" class="bookmark-btn" href="javascript:void(0)">鍵盤錄製 / 畫圈 v22.3</a>
+      <a id="bookmarklet-link" class="bookmark-btn" href="javascript:void(0)">鍵盤錄製 / 畫圈 v22.4</a>
       <div class="drag-hint">按住上方綠色按鈕，直接拖到瀏覽器最上方的「書籤列／我的最愛列」放開</div>
     </div>
 
@@ -213,6 +213,7 @@
         var activeClass = '騎士';
         var classSkillStore = {};
         var skillEntries = [];
+        var draggedRowIdx = null;
 
         var npcCalMode = false;
         var mapCalStep = 0;
@@ -392,7 +393,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v22.3</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v22.4</span>' +
             '<div style="display:flex;align-items:center;gap:4px;">' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
@@ -1056,8 +1057,36 @@
           updSkillPickUI();
         });
 
+        function clearRowDropIndicators() {
+          var rows = skNameRows.querySelectorAll('.sk-drag-row');
+          rows.forEach(function (r) {
+            r.style.borderTop = '1px solid #374151';
+            r.style.borderBottom = '1px solid #374151';
+            r.style.background = '#1f2937';
+          });
+        }
+
+        function swapSkillEntries(fromIdx, toIdx) {
+          if (
+            typeof fromIdx !== 'number' || typeof toIdx !== 'number' ||
+            fromIdx < 0 || toIdx < 0 ||
+            fromIdx >= skillEntries.length || toIdx >= skillEntries.length ||
+            fromIdx === toIdx
+          ) {
+            return;
+          }
+          var tmp = skillEntries[fromIdx];
+          skillEntries[fromIdx] = skillEntries[toIdx];
+          skillEntries[toIdx] = tmp;
+          classSkillStore.classes[activeClass] = skillEntries;
+          saveSkillStorage();
+          renderSkillEntries();
+          updSkillPickUI();
+        }
+
         function renderSkillEntries() {
           closeSkillPopup();
+          draggedRowIdx = null;
           skNameRows.innerHTML = '';
           var listId = 'sk-datalist-' + activeClass;
           var dl = d.getElementById(listId);
@@ -1074,7 +1103,66 @@
 
           skillEntries.forEach(function (entry, idx) {
             var row = d.createElement('div');
-            row.style.cssText = 'display:flex;align-items:center;gap:4px;background:#1f2937;padding:3px 5px;border-radius:4px;border:1px solid #374151;';
+            row.className = 'sk-drag-row';
+            row.setAttribute('data-idx', String(idx));
+            row.draggable = true;
+            row.style.cssText = 'display:flex;align-items:center;gap:4px;background:#1f2937;padding:3px 5px;border-radius:4px;border:1px solid #374151;transition:background .12s;';
+
+            row.addEventListener('dragstart', function (evDrag) {
+              draggedRowIdx = idx;
+              row.style.opacity = '0.55';
+              try {
+                evDrag.dataTransfer.effectAllowed = 'move';
+                evDrag.dataTransfer.setData('text/plain', String(idx));
+              } catch (_) {}
+            });
+
+            row.addEventListener('dragover', function (evOver) {
+              evOver.preventDefault();
+              try { evOver.dataTransfer.dropEffect = 'move'; } catch (_) {}
+              if (draggedRowIdx === null || draggedRowIdx === idx) return;
+              clearRowDropIndicators();
+              row.style.background = '#2e1065';
+              if (draggedRowIdx < idx) {
+                row.style.borderBottom = '2px solid #c084fc';
+              } else {
+                row.style.borderTop = '2px solid #c084fc';
+              }
+            });
+
+            row.addEventListener('dragleave', function () {
+              row.style.background = '#1f2937';
+              row.style.borderTop = '1px solid #374151';
+              row.style.borderBottom = '1px solid #374151';
+            });
+
+            row.addEventListener('drop', function (evDrop) {
+              evDrop.preventDefault();
+              evDrop.stopPropagation();
+              var sourceIdx = draggedRowIdx;
+              if (sourceIdx === null) {
+                try {
+                  var parsed = parseInt(evDrop.dataTransfer.getData('text/plain'), 10);
+                  if (!isNaN(parsed)) sourceIdx = parsed;
+                } catch (_) {}
+              }
+              clearRowDropIndicators();
+              if (sourceIdx !== null && sourceIdx !== idx) {
+                swapSkillEntries(sourceIdx, idx);
+              }
+              draggedRowIdx = null;
+            });
+
+            row.addEventListener('dragend', function () {
+              row.style.opacity = '1';
+              clearRowDropIndicators();
+              draggedRowIdx = null;
+            });
+
+            var dragHandle = d.createElement('span');
+            dragHandle.textContent = '⋮⋮';
+            dragHandle.title = '按住拖移與其他技能互換順序';
+            dragHandle.style.cssText = 'cursor:grab;color:#94a3b8;font-size:11px;line-height:1;padding:0 1px;letter-spacing:-1px;';
 
             var chk = d.createElement('input');
             chk.type = 'checkbox';
@@ -1138,6 +1226,7 @@
               updSkillPickUI();
             });
 
+            row.appendChild(dragHandle);
             row.appendChild(chk);
             row.appendChild(numSpan);
             row.appendChild(comboWrap);
