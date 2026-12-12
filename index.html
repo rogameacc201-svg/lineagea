@@ -405,11 +405,15 @@
         ui.id = id;
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
-          '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">天堂1.0.2版</span>' +
-            '<div style="display:flex;align-items:center;gap:4px;">' +
-              '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
-              '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
+          '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.0.3版</span>' +
+            '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
+              '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行</button>' +
+              '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止</button>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:3px;">' +
+              '<span style="font-size:10px;background:#374151;padding:2px 4px;border-radius:4px;color:#fbbf24;white-space:nowrap;">F2:移動</span>' +
+              '<span style="font-size:10px;background:#374151;padding:2px 4px;border-radius:4px;color:#38bdf8;white-space:nowrap;">F3:E鍵</span>' +
               '<button id="b-col" style="padding:2px 7px;cursor:pointer;background:#4b5563;color:#fff;border:none;border-radius:4px;font-size:11px;">收合</button>' +
             '</div>' +
           '</div>' +
@@ -3772,6 +3776,47 @@
 
         var townClickCount = 0;
 
+        // ===== 頂部固定列：開始執行 / 完全停止（只動作，不更動任何勾選）=====
+        var userHalted = false;
+        var bRunAll = ui.querySelector('#b-run-all');
+        var bStopAll = ui.querySelector('#b-stop-all');
+
+        function updRunBarUI() {
+          if (!bRunAll || !bStopAll) return;
+          bRunAll.style.background = userHalted ? '#059669' : '#065f46';
+          bStopAll.style.background = userHalted ? '#7f1d1d' : '#dc2626';
+        }
+
+        function runCheckedActions() {
+          userHalted = false;
+          updRunBarUI();
+          var inBattle = getRCircleState() !== null;
+          if (cAbEn && cAbEn.checked && !inBattle) {
+            // 村莊自動出戰：走往戰局傳送師，出發後會依勾選自動開畫圈 / 按 E
+            if (!walkSeqRunning) triggerWalkToWarNpc();
+            return;
+          }
+          // 已在戰鬥中（或沒勾村莊自動出戰）：直接開始有勾選的畫圈 / 按 E
+          triggerAutoBattleActions();
+        }
+
+        function stopCheckedActions() {
+          userHalted = true;
+          stopAutoEnterMovement();
+          battleAutoTriggered = false;
+          battleDetectStreak = 0;
+          villageConfirmStreak = 0;
+          resetAutoEnterState();
+          if (movePlay) stopMove('移動狀態：已完全停止');
+          if (ePlay) stopE();
+          updAbStatus('狀態：已完全停止（勾選未變）', '#fbbf24');
+          updRunBarUI();
+        }
+
+        if (bRunAll) bRunAll.onclick = runCheckedActions;
+        if (bStopAll) bStopAll.onclick = stopCheckedActions;
+        updRunBarUI();
+
         function findClearReturnTownButton() {
           var roots = collectAllSearchableRoots();
           var best = null;
@@ -3819,6 +3864,7 @@
 
         function checkAndHandleStageBanner() {
           var now = performance.now();
+          if (userHalted) return;
           checkAutoBattleEntry();
           checkAndPickLevelUpSkill(now);
           if (rMoveRunning) {
