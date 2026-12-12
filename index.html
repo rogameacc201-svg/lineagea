@@ -406,7 +406,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">天堂1.0.0版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">天堂1.0.1版</span>' +
             '<div style="display:flex;align-items:center;gap:4px;">' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
@@ -3822,6 +3822,7 @@
           checkAutoBattleEntry();
           checkAndPickLevelUpSkill(now);
           if (rMoveRunning) {
+            if (!rMoveLoopTimer) rMoveLoopTimer = setInterval(stepRKeyTick, 1000);
             updRMoveUI();
           }
 
@@ -4339,6 +4340,20 @@
 
         var rLastTapAt = 0;
 
+        function isRIconVisible(el) {
+          if (!isElementVisible(el)) return false;
+          var cur = el, depth = 0;
+          while (cur && cur.nodeType === 1 && depth < 8) {
+            try {
+              var cs = window.getComputedStyle(cur);
+              if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+            } catch (_) {}
+            cur = cur.parentElement;
+            depth++;
+          }
+          return true;
+        }
+
         // 偵測畫面右側的 R 圖示：'idle' = 顯示「繞圈」(要按 R)；'active' = 顯示「繞圈中」(不能再按)；null = 找不到
         function getRCircleState() {
           var roots = collectAllSearchableRoots();
@@ -4354,7 +4369,7 @@
               if (!raw || raw.length > 16 || raw.indexOf('繞圈') === -1) continue;
               if (ui && ui.contains(el)) continue;
               var t = raw.replace(/\s+/g, '').replace(/^[Rr]/, '');
-              if (!isElementVisible(el)) continue;
+              if (!isRIconVisible(el)) continue;
               if (t.indexOf('繞圈中') === 0) return 'active';
               if (t === '繞圈') hasIdle = true;
             }
@@ -4435,17 +4450,20 @@
         }
 
         function stepRKeyTick() {
+          try {
+            stepRKeyTickInner();
+          } catch (err) {
+            updRMoveUI('R 偵測錯誤：' + (err && err.message ? err.message : err), '#f87171');
+          }
+        }
+
+        function stepRKeyTickInner() {
           if (!rMoveRunning) {
             clearRMoveTimer();
             return;
           }
           // R 鍵執行中，向外畫圈一律不能跑
           if (movePlay) stopMove('移動狀態：R 鍵執行中，已停止向外畫圈');
-
-          if (isDeathOrSettlementScreen() || hasUpgradePromptText() || findClearReturnTownButton()) {
-            updRMoveUI('非戰鬥中，不按 R', '#fbbf24');
-            return;
-          }
 
           var st = getRCircleState();
           if (st === 'active') {
