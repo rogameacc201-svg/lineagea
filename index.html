@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂倖存者外掛</title>
+  <title>天堂倖存者外掛 (v22.14)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -111,11 +111,11 @@
 </head>
 <body>
   <div class="container">
-    <h1>鍵盤錄製 / 向外畫圈書籤安裝器 (v22.12)</h1>
-    <p class="subtitle">v22.12 修正：依菱形村莊四角座標換算螢幕方向，並讀取右上角座標邊走邊修正，從村莊任何位置都能走到戰局傳送師 (87,285)。</p>
+    <h1>鍵盤錄製 / 向外畫圈書籤安裝器 (v22.14)</h1>
+    <p class="subtitle">v22.13 修正：通關畫面「回到奇岩內城」會持續重試點擊；R 鍵改為偵測右側「繞圈 / 繞圈中」圖示；R 鍵執行時不會啟動向外畫圈。（v22.12：依菱形村莊四角座標換算螢幕方向，並讀取右上角座標邊走邊修正，從村莊任何位置都能走到戰局傳送師 (87,285)。）</p>
 
     <div class="drag-box">
-      <a id="bookmarklet-link" class="bookmark-btn" href="javascript:void(0)">鍵盤錄製 / 畫圈 v22.12</a>
+      <a id="bookmarklet-link" class="bookmark-btn" href="javascript:void(0)">鍵盤錄製 / 畫圈 v22.14</a>
       <div class="drag-hint">按住上方綠色按鈕，直接拖到瀏覽器最上方的「書籤列／我的最愛列」放開</div>
     </div>
 
@@ -199,7 +199,7 @@
           { k: 'ArrowRight', c: 'ArrowRight', kc: 39 }
         ];
 
-        var mode = 'record', col = false, rec = false, movePlay = false, ePlay = false;
+        var mode = 'spiral', col = false, rec = false, movePlay = false, ePlay = false;
         var pScr = false, pSkl = false;
         var rid = 0, ev = [], st = 0, pt = [], rt = [], ld = 0;
         var angIdx = 0, ss = 0, spT = null, held = new Set(), skT = null;
@@ -274,6 +274,13 @@
           try { localStorage.setItem(MAP_CAL_K, JSON.stringify(arr)); } catch (_) {}
         }
 
+        function normClickDelaySec(v) {
+          var n = parseFloat(v);
+          if (isNaN(n) || !isFinite(n) || n < 0) return 2;
+          if (n > 60) return 60;
+          return Math.round(n * 100) / 100;
+        }
+
         function loadAutoBattleCfg() {
           try {
             var raw = JSON.parse(localStorage.getItem(AB_K) || 'null');
@@ -288,6 +295,7 @@
                 mobRateNum: clampRate(raw.mobRateNum !== undefined ? raw.mobRateNum : raw.mobRate),
                 opt10k: !!raw.opt10k,
                 opt100k: !!raw.opt100k,
+                clickDelaySec: normClickDelaySec(raw.clickDelaySec !== undefined ? raw.clickDelaySec : 2),
                 mapName: raw.mapName || '說話之島',
                 spiralMove: raw.spiralMove !== undefined ? !!raw.spiralMove : true,
                 spiralSec: normSpiralSec(raw.spiralSec !== undefined ? raw.spiralSec : 2),
@@ -307,6 +315,7 @@
             mobRateNum: 1,
             opt10k: false,
             opt100k: false,
+            clickDelaySec: 2,
             mapName: '說話之島',
             spiralMove: true,
             spiralSec: 2,
@@ -397,7 +406,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">鍵盤錄製 / 畫圈 v22.12</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">錄製 / 畫圈 v22.12</span>' +
             '<div style="display:flex;align-items:center;gap:4px;">' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
@@ -480,6 +489,13 @@
                     '<input id="c-ab-100k" type="checkbox">' +
                     '<span>勾選「10萬 亞丁庇佑」（點到勾為止）</span>' +
                   '</label>' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;">' +
+                    '<span style="font-size:11px;color:#cbd5e1;">延遲點擊秒數：</span>' +
+                    '<div style="display:flex;align-items:center;gap:3px;">' +
+                      '<input id="i-ab-click-delay" type="number" min="0" max="60" step="0.1" value="2" style="width:58px;padding:2px 5px;background:#111827;color:#fbbf24;border:1px solid #4b5563;border-radius:4px;font-size:11px;font-weight:bold;text-align:right;">' +
+                      '<span style="font-size:11px;color:#9ca3af;">秒</span>' +
+                    '</div>' +
+                  '</div>' +
                 '</div>' +
                 '<div style="display:flex;gap:4px;align-items:center;margin-top:2px;">' +
                   '<button id="b-map-cal" type="button" style="flex:1;padding:3px 6px;cursor:pointer;background:#7c3aed;color:#fff;border:none;border-radius:4px;font-size:11px;">校準選圖3點</button>' +
@@ -521,13 +537,12 @@
               '</div>' +
             '</div>' +
             '<div style="background:#111827;border:1px solid #374151;border-radius:6px;padding:8px;margin-bottom:8px;">' +
-              '<div style="font-weight:bold;color:#4ade80;font-size:12px;margin-bottom:4px;">獨立移動控制</div>' +
-              '<div id="m-st" style="margin-bottom:8px;color:#d1d5db;font-size:12px;">移動狀態：待機 (0 動作)</div>' +
+              '<div style="font-weight:bold;color:#4ade80;font-size:12px;margin-bottom:4px;">獨立移動控制（向外畫圈）</div>' +
+              '<div id="m-st" style="margin-bottom:8px;color:#d1d5db;font-size:12px;">移動狀態：畫圈待機（按 F2 開始）</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
-                '<button id="m-rec" style="flex:1;padding:4px;cursor:pointer;background:#2563eb;color:#fff;border:none;border-radius:4px;font-size:12px;">錄製腳本</button>' +
-                '<button id="m-spr" style="flex:1;padding:4px;cursor:pointer;background:#374151;color:#fff;border:none;border-radius:4px;font-size:12px;">向外畫圈</button>' +
+                '<button id="m-spr" style="flex:1;padding:4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:12px;">向外畫圈</button>' +
               '</div>' +
-              '<div id="sp-pnl" style="display:none;background:#1f2937;border:1px solid #374151;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;">' +
+              '<div id="sp-pnl" style="background:#1f2937;border:1px solid #374151;border-radius:6px;padding:8px;margin-bottom:8px;font-size:12px;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">' +
                   '<span>每方向按壓秒數：</span>' +
                   '<div style="display:flex;align-items:center;gap:4px;">' +
@@ -535,14 +550,23 @@
                     '<span id="sp-rl" style="color:#38bdf8;min-width:36px;">2 秒</span>' +
                   '</div>' +
                 '</div>' +
-                '<div style="display:flex;gap:8px;align-items:center;"><span>方向鍵：</span><select id="sp-ks" style="flex:1;padding:3px 6px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"><option value="wasd">WASD</option><option value="arrows">上下左右</option></select></div>' +
+                '<div style="display:flex;gap:8px;align-items:center;"><span>方向鍵：</span><select id="sp-ks" style="flex:1;padding:3px 6px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"><option value="wasd">WASD</option><option value="arrows">上下左右</select></div>' +
               '</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
-                '<button id="b-rec" style="flex:1;padding:5px 8px;cursor:pointer;background:#ef4444;color:#fff;border:none;border-radius:4px;">錄製</button>' +
-                '<button id="b-ply" style="flex:1;padding:5px 8px;cursor:pointer;background:#3b82f6;color:#fff;border:none;border-radius:4px;" disabled>播放移動</button>' +
+                '<button id="b-ply" style="flex:1;padding:5px 8px;cursor:pointer;background:#3b82f6;color:#fff;border:none;border-radius:4px;">播放移動</button>' +
                 '<button id="b-stp" style="flex:1;padding:5px 8px;cursor:pointer;background:#6b7280;color:#fff;border:none;border-radius:4px;" disabled>停止移動</button>' +
               '</div>' +
-              '<div><button id="b-rst" style="width:100%;padding:5px 8px;cursor:pointer;background:#d97706;color:#fff;border:none;border-radius:4px;font-size:12px;">重置方向鍵</button></div>' +
+              '<div style="margin-bottom:8px;"><button id="b-rst" style="width:100%;padding:5px 8px;cursor:pointer;background:#d97706;color:#fff;border:none;border-radius:4px;font-size:12px;">重置方向鍵</button></div>' +
+              '<div style="background:#1f2937;border:1px solid #38bdf8;border-radius:6px;padding:7px 8px;font-size:12px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                  '<span style="font-weight:bold;color:#93c5fd;">R 鍵播放移動（僅戰鬥中）</span>' +
+                  '<span id="r-move-st" style="font-size:11px;color:#9ca3af;">已停止</span>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;">' +
+                  '<button id="b-r-run" type="button" style="flex:1;padding:4px 8px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:bold;">執行</button>' +
+                  '<button id="b-r-stop" type="button" style="flex:1;padding:4px 8px;cursor:pointer;background:#6b7280;color:#fff;border:none;border-radius:4px;font-size:12px;" disabled>停止</button>' +
+                '</div>' +
+              '</div>' +
             '</div>' +
             '<div style="background:#111827;border:1px solid #374151;border-radius:6px;padding:8px;margin-bottom:8px;">' +
               '<div style="font-weight:bold;color:#c084fc;font-size:12px;margin-bottom:6px;">看到「請選擇一項強化」才找技能點</div>' +
@@ -599,10 +623,7 @@
             '</div>' +
             '<div style="margin-bottom:6px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-scr" type="checkbox"><span>遊戲畫面停止時自動暫停（較耗效能，預設關閉）</span></label></div>' +
             '<div style="margin-bottom:8px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-skl" type="checkbox" checked><span>點技能/選卡暫停後接續</span></label></div>' +
-            '<div id="sv-sec" style="border-top:1px solid #374151;padding-top:8px;margin-bottom:8px;">' +
-              '<div style="display:flex;gap:6px;margin-bottom:6px;"><input id="m-nm" type="text" placeholder="腳本名稱" style="flex:1;padding:4px 6px;border-radius:4px;border:1px solid #555;background:#111827;color:#fff;font-size:12px;"><button id="b-sv" style="padding:4px 10px;cursor:pointer;background:#10b981;color:#fff;border:none;border-radius:4px;font-size:12px;">存檔</button></div>' +
-              '<div style="display:flex;gap:6px;"><select id="m-sel" style="flex:1;padding:4px 6px;border-radius:4px;border:1px solid #555;background:#111827;color:#fff;font-size:12px;"><option value="">-- 已存腳本 --</option></select><button id="b-ld" style="padding:4px 8px;cursor:pointer;background:#8b5cf6;color:#fff;border:none;border-radius:4px;font-size:12px;">讀取</button><button id="b-dl" style="padding:4px 8px;cursor:pointer;background:#991b1b;color:#fff;border:none;border-radius:4px;font-size:12px;">刪除</button></div>' +
-            '</div>' +
+
             '<div><button id="b-full-rst" style="width:100%;padding:6px 8px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:bold;">外掛完全重置</button></div>' +
           '</div>';
         (d.body || d.documentElement).appendChild(ui);
@@ -739,12 +760,12 @@
 
         var $ = function (x) { return d.getElementById(x); };
         var hdr = $('m-hdr'), bdy = $('m-bdy'), bCol = $('b-col'), stEl = $('m-st'), eStEl = $('e-st');
-        var mRec = $('m-rec'), mSpr = $('m-spr'), spPnl = $('sp-pnl'), spRng = $('sp-rng'), spRl = $('sp-rl'), spKs = $('sp-ks');
+        var mSpr = $('m-spr'), spPnl = $('sp-pnl'), spRng = $('sp-rng'), spRl = $('sp-rl'), spKs = $('sp-ks');
+        var bRRun = $('b-r-run'), bRStop = $('b-r-stop'), rMoveSt = $('r-move-st');
         var cClr = $('c-clr'), cFireCave = $('c-fire-cave'), cGiveupVillage = $('c-giveup-village');
         var bCal = $('b-cal'), bCalClr = $('b-cal-clr'), calSt = $('cal-st');
         var cScr = $('c-scr'), cSkl = $('c-skl'), bEPly = $('b-e-ply'), bEStp = $('b-e-stp');
-        var bRec = $('b-rec'), bPly = $('b-ply'), bStp = $('b-stp'), bRst = $('b-rst');
-        var svSec = $('sv-sec'), mNm = $('m-nm'), mSel = $('m-sel'), bSv = $('b-sv'), bLd = $('b-ld'), bDl = $('b-dl');
+        var bPly = $('b-ply'), bStp = $('b-stp'), bRst = $('b-rst');
         var skPickSt = $('sk-pick-st'), bFullRst = $('b-full-rst'), cAutoSk = $('c-auto-sk');
         var bAddSk = $('b-add-sk'), bSkAll = $('b-sk-all'), bSkNone = $('b-sk-none'), skNameRows = $('sk-name-rows');
         var skClassLbl = $('sk-class-lbl');
@@ -754,7 +775,7 @@
         var sAbDiff = $('s-ab-diff'), sAbMap = $('s-ab-map');
         var bRateDec = $('b-rate-dec'), bRateInc = $('b-rate-inc'), vRateVal = $('v-rate-val');
         var quickRateBtns = Array.from(ui.querySelectorAll('.q-rate-btn'));
-        var cAb10k = $('c-ab-10k'), cAb100k = $('c-ab-100k'), bMapCal = $('b-map-cal'), bNpcClr = $('b-npc-clr');
+        var cAb10k = $('c-ab-10k'), cAb100k = $('c-ab-100k'), iAbClickDelay = $('i-ab-click-delay'), bMapCal = $('b-map-cal'), bNpcClr = $('b-npc-clr');
         var cAbSpr = $('c-ab-spr'), sAbSec = $('s-ab-sec'), cAbE = $('c-ab-e'), bAbRst = $('b-ab-rst'), bAbGo = $('b-ab-go'), abSt = $('ab-st'), btlSt = $('btl-st');
 
         var abCfg = loadAutoBattleCfg();
@@ -805,6 +826,7 @@
         sAbMap.value = abCfg.mapName;
         cAb10k.checked = abCfg.opt10k;
         cAb100k.checked = abCfg.opt100k;
+        if (iAbClickDelay) iAbClickDelay.value = String(abCfg.clickDelaySec);
         cAbSpr.checked = abCfg.spiralMove;
         sAbSec.value = String(abCfg.spiralSec);
         cAbE.checked = abCfg.pressE;
@@ -834,6 +856,7 @@
             mobRateNum: currentMobRate,
             opt10k: !!cAb10k.checked,
             opt100k: !!cAb100k.checked,
+            clickDelaySec: normClickDelaySec(iAbClickDelay ? iAbClickDelay.value : 2),
             mapName: sAbMap.value || '說話之島',
             spiralMove: !!cAbSpr.checked,
             spiralSec: normSpiralSec(sAbSec.value),
@@ -938,6 +961,21 @@
           }
           abSt.textContent = '待命：目前 (' + cur.x + ',' + cur.y + ')→(87,285)→' + sAbMap.value + calNote;
           abSt.style.color = '#38bdf8';
+        }
+
+        if (iAbClickDelay) {
+          iAbClickDelay.addEventListener('input', function () {
+            var rawD = parseFloat(iAbClickDelay.value);
+            if (!isNaN(rawD) && isFinite(rawD) && rawD >= 0) {
+              abCfg.clickDelaySec = normClickDelaySec(rawD);
+              saveAutoBattleCfg(abCfg);
+            }
+          });
+          iAbClickDelay.addEventListener('change', function () {
+            var cleanD = normClickDelaySec(iAbClickDelay.value);
+            iAbClickDelay.value = String(cleanD);
+            syncAbCfgFromUI(iAbClickDelay);
+          });
         }
 
         [cAbEn, cAbNpc, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cClr].forEach(function (el) {
@@ -1528,37 +1566,12 @@
         };
 
         function updMode() {
-          if (mode === 'record') {
-            mRec.style.background = '#2563eb';
-            mSpr.style.background = '#374151';
-            spPnl.style.display = 'none';
-            bRec.style.display = '';
-            svSec.style.display = '';
-            bPly.disabled = movePlay || ev.length === 0;
-          } else {
-            mRec.style.background = '#374151';
-            mSpr.style.background = '#059669';
-            spPnl.style.display = '';
-            bRec.style.display = 'none';
-            svSec.style.display = 'none';
-            bPly.disabled = movePlay;
-          }
+          mode = 'spiral';
+          mSpr.style.background = '#059669';
+          spPnl.style.display = '';
+          bPly.disabled = movePlay;
         }
-        mRec.onclick = function () { stopMove(); mode = 'record'; updMode(); stEl.textContent = '移動狀態：錄製待機 (' + ev.length + ' 動作)'; };
         mSpr.onclick = function () { stopMove(); mode = 'spiral'; updMode(); stEl.textContent = '移動狀態：畫圈待機（按 F2 開始）'; };
-
-        function refSel(s) {
-          s = s || '';
-          var m = loadM();
-          mSel.innerHTML = '<option value="">-- 已存腳本 --</option>';
-          Object.keys(m).forEach(function (n) {
-            var o = d.createElement('option');
-            o.value = n;
-            o.textContent = n + ' (' + m[n].length + ')';
-            if (n === s) o.selected = true;
-            mSel.appendChild(o);
-          });
-        }
 
         function foc() { var c = d.querySelector('canvas'); if (c && c.focus) c.focus(); }
 
@@ -1768,7 +1781,16 @@
           return { cx: (safeLeft + safeRight) / 2, cy: (safeTop + safeBottom) / 2, rect: r };
         }
 
+        var rootsCache = null, rootsCacheAt = 0;
         function collectAllSearchableRoots() {
+          var nowT = performance.now();
+          if (rootsCache && (nowT - rootsCacheAt) < 600) return rootsCache;
+          rootsCache = collectAllSearchableRootsRaw();
+          rootsCacheAt = nowT;
+          return rootsCache;
+        }
+
+        function collectAllSearchableRootsRaw() {
           var roots = [d];
           var queue = [d];
           while (queue.length) {
@@ -2305,7 +2327,7 @@
 
         function findBattleImmediateButton() {
           var roots = collectAllSearchableRoots();
-          var keywords = ['立即前往', '立即結算'];
+          var keywords = ['立即前往', '立即結算', '回到奇岩內城', '回到奇岩城內'];
           var best = null;
           var bestLen = 9999;
           for (var rIdx = 0; rIdx < roots.length; rIdx++) {
@@ -2436,7 +2458,6 @@
             }
           }
 
-          // 先找「文字完全相同」的，找不到才退而求其次找「含有」的；同分時挑最上層、面積最小的
           var passes = [true, false];
           for (var pi = 0; pi < passes.length; pi++) {
             var exactOnly = passes[pi];
@@ -2474,7 +2495,6 @@
           return false;
         }
 
-        // 只讀遊戲本身的文字（排除外掛面板，避免讀到面板裡的「怪物倍率（1~10 倍…」）
         function readGameBodyText() {
           var out = [];
           var roots = collectAllSearchableRoots();
@@ -2527,7 +2547,6 @@
           return null;
         }
 
-        // 倍率：每次呼叫只做一件事，下一輪再讀回目前倍率確認，達標才算完成
         function stepMonsterRateOption(targetRateNum, now) {
           var desired = clampRate(targetRateNum);
           if (now < rateBusyUntil) return { done: false, text: '倍率點擊中...' };
@@ -2605,7 +2624,6 @@
         var rateAttempts = 0;
         var rateBusyUntil = 0;
 
-        // 每次重新開啟「選圖視窗」時，把整條流程的狀態全部歸零（含點擊次數）
         function resetModalFlow() {
           mapSelectSeqStep = 0;
           mapClickedAt = 0;
@@ -2624,6 +2642,7 @@
           diffTries = 0;
           rateAttempts = 0;
           rateBusyUntil = 0;
+          confirmModalEnteredAt = 0;
           diffAppliedAt = 0;
           rateAppliedAt = 0;
           opt10kAppliedAt = 0;
@@ -2647,7 +2666,6 @@
           return null;
         }
 
-        // 回傳 true（已勾）/ false（沒勾）/ null（讀不到）
         function readOptionChecked(info) {
           if (!info || !info.el || info.fromCanvas) return null;
           try {
@@ -2685,7 +2703,6 @@
           var vh = window.innerHeight || 720;
           var roots = collectAllSearchableRoots();
 
-          // 依關鍵字順序（越前面越精準）找，避免「1萬」這種短字被其他地方的文字搶走
           for (var kIdx = 0; kIdx < keywords.length; kIdx++) {
             var kw = keywords[kIdx];
             var candidates = [];
@@ -2740,7 +2757,6 @@
           return { el: c || d.body, cx: textX, cy: y, boxX: boxX2, boxY: y, fromCanvas: true, inputEl: null };
         }
 
-        // 每次只點「一下」：偶數次點勾選框，奇數次點文字
         function clickOptionOnce(info, attemptIdx) {
           var useText = (attemptIdx % 2 === 1);
           if (!useText && info.inputEl) {
@@ -2772,7 +2788,6 @@
           var info = locateOptionTarget(keywords, is10k);
           var state = readOptionChecked(info);
 
-          // 已經是勾選狀態 → 不點（避免把已勾的取消掉）
           if (state === true) return finish('已確認勾選「' + labelName + '」');
 
           if (tries > 0) {
@@ -2780,7 +2795,6 @@
               return { done: false, statusText: '確認「' + labelName + '」勾選狀態中...' };
             }
             if (state === null) {
-              // 畫面型（canvas）選項讀不到狀態：只點一次，絕不重複點，免得又被取消
               if (info.fromCanvas) return finish('已點「' + labelName + '」一次（無法讀取勾選狀態，不重複點）');
               var nowSnap = snapshotOptionRow(info);
               if (nowSnap !== null && lastSnap !== null && nowSnap !== lastSnap) {
@@ -2847,6 +2861,11 @@
         var opt10kAppliedAt = 0;
         var opt100kAppliedAt = 0;
         var STEP_INTERVAL_MS = 650;
+
+        function getClickDelayMs() {
+          var sec = normClickDelaySec(iAbClickDelay ? iAbClickDelay.value : abCfg.clickDelaySec);
+          return Math.round(sec * 1000);
+        }
 
         function clearDepartDelayTimer() {
           if (departDelayTimer) {
@@ -2917,7 +2936,6 @@
           };
         }
 
-        // ===== 地圖卡是「圖片」(店名寫在圖裡，DOM 沒有文字) 時，改用版面位置定位 =====
         var MAP_ORDER_8 = ['說話之島', '古魯丁', '沙漠', '奇岩', '龍之谷', '龍之谷地監', '妖精森林', '海音'];
 
         function climbToMapCard(el) {
@@ -2934,7 +2952,6 @@
           return null;
         }
 
-        // 方法A：用每張卡右上角的「需 Lv.xx / 無等級限制」徽章找出 8 張卡，依 3-3-2 排列順序對應地圖
         function findMapCardsByBadges() {
           var roots = collectAllSearchableRoots();
           var badgeRe = /^(需\s*Lv\.?\s*\d+|無等級限制)$/;
@@ -2965,7 +2982,6 @@
           return out;
         }
 
-        // 方法B：用右下角「魔法娃娃卡冊」卡(第3列第3欄)當基準，推算其他 8 張卡位置
         function findMapCardsByDollAnchor() {
           var dollTxt = findVisibleNodeByExactOrPartialText(['魔法娃娃卡冊'], 20, false);
           if (!dollTxt) return null;
@@ -2993,7 +3009,6 @@
           return null;
         }
 
-        // 取得「編號 n」地圖卡的正中心點（編號就是畫在這個位置）
         function findMapCardPointByLayout(mapTarget) {
           var idx = MAP_ORDER_8.indexOf(mapTarget);
           if (idx < 0) return null;
@@ -3008,7 +3023,6 @@
           return { x: px, y: py, el: useEl, num: idx + 1 };
         }
 
-        // 點地圖卡：先補送 pointer 事件，再送滑鼠事件（目標為座標上實際元素，不會重複點兩次）
         function clickMapCardAt(pt) {
           var target = pt.el;
           try {
@@ -3028,7 +3042,6 @@
           simulateRealMouseClick(target, pt.x, pt.y);
         }
 
-        // ===== 在遊戲的每張地圖卡正中間顯示編號 1~8（只是畫面標示，不會擋住滑鼠） =====
         var mapNumOverlayRoot = null;
         function ensureMapNumStyle() {
           if (d.getElementById('lsmap-num-style')) return;
@@ -3196,6 +3209,14 @@
 
           if (mapSelectSeqStep === 0) {
             autoEnterStage = 'selecting_map';
+            var delayMs = getClickDelayMs();
+            if (!confirmModalEnteredAt) {
+              confirmModalEnteredAt = now;
+            }
+            if (mapClickedAt === 0 && (now - confirmModalEnteredAt < delayMs)) {
+              updAbStatus('步驟1/4 等待延遲 ' + (delayMs / 1000) + ' 秒後點地圖...', '#fbbf24');
+              return;
+            }
             if (mapClickedAt > 0 && !mapSelectedVerified) {
               if (now - mapClickedAt < 450) {
                 updAbStatus('步驟1/4 已點【' + mapTarget + '】「需」字徽章，確認中...', '#fbbf24');
@@ -3204,8 +3225,9 @@
               if (isMapClickConfirmed(mapTarget, mapScreenBeforeClick)) {
                 mapSelectedVerified = true;
                 mapSelectSeqStep = 1;
+                mapClickedAt = now;
                 diffAppliedAt = now;
-                updAbStatus('步驟1/4 已確認點到【' + mapTarget + '】，下一步點倍率...', '#4ade80');
+                updAbStatus('步驟1/4 已確認點到【' + mapTarget + '】，延遲后點難易度...', '#4ade80');
                 return;
               }
               if (mapClickAttempts < 3) {
@@ -3221,7 +3243,7 @@
               }
               mapSelectedVerified = true;
               mapSelectSeqStep = 1;
-              mapClickedAt = now - STEP_INTERVAL_MS;
+              mapClickedAt = now;
               updAbStatus('步驟1/4 已點【' + mapTarget + '】' + mapClickAttempts + ' 次，視為選圖完成，下一步...', '#fbbf24');
               return;
             }
@@ -3245,7 +3267,8 @@
               mapSelectSeqStep = 0;
               return;
             }
-            if (now - mapClickedAt < STEP_INTERVAL_MS) return;
+            var delayMs1 = getClickDelayMs();
+            if (now - mapClickedAt < delayMs1) return;
             autoEnterStage = 'selecting_rate';
 
             if (!modalDiffApplied) {
@@ -3258,7 +3281,7 @@
               updAbStatus('步驟2/4 點難易度【' + diffTarget + '】' + (diffOk ? '完成' : '（第 ' + diffTries + ' 次，找不到）') + '...', diffOk ? '#38bdf8' : '#fbbf24');
               return;
             }
-            if (now - diffAppliedAt < STEP_INTERVAL_MS) return;
+            if (now - diffAppliedAt < delayMs1) return;
 
             var rateRes = stepMonsterRateOption(rateNum, now);
             if (!rateRes.done) {
@@ -3277,7 +3300,8 @@
               mapSelectSeqStep = 1;
               return;
             }
-            if (now - rateAppliedAt < STEP_INTERVAL_MS) return;
+            var delayMs2 = getClickDelayMs();
+            if (now - rateAppliedAt < delayMs2) return;
             autoEnterStage = 'selecting_lv2';
 
             if (want10k && !modalOpt10kApplied) {
@@ -3285,9 +3309,9 @@
               opt10kAppliedAt = now;
               updAbStatus('步驟3/4 ' + res10k.statusText, res10k.done ? '#4ade80' : '#fbbf24');
               if (!res10k.done) return;
-            } else {
+            } else if (!want10k) {
               modalOpt10kApplied = true;
-              opt10kAppliedAt = now;
+              opt10kAppliedAt = 0;
             }
 
             if (want100k && !modalOpt100kApplied) {
@@ -3295,9 +3319,9 @@
               opt100kAppliedAt = now;
               updAbStatus('步驟3/4 ' + res100k.statusText, res100k.done ? '#4ade80' : '#fbbf24');
               if (!res100k.done) return;
-            } else {
+            } else if (!want100k) {
               modalOpt100kApplied = true;
-              opt100kAppliedAt = now;
+              opt100kAppliedAt = 0;
             }
 
             mapSelectSeqStep = 3;
@@ -3310,8 +3334,9 @@
               mapSelectSeqStep = 0;
               return;
             }
-            var prevAt = opt100kAppliedAt || opt10kAppliedAt || rateAppliedAt || mapClickedAt;
-            if (now - prevAt < STEP_INTERVAL_MS) return;
+            var delayMs3 = getClickDelayMs();
+            var prevAt = Math.max(opt100kAppliedAt || 0, opt10kAppliedAt || 0, rateAppliedAt || 0, mapClickedAt || 0);
+            if (now - prevAt < delayMs3) return;
             var confirmOkNode = findVisibleNodeByExactOrPartialText(['確定'], 10, true);
             if (confirmOkNode) {
               clickElementCenterReliable(confirmOkNode);
@@ -3337,13 +3362,6 @@
           }
         }
 
-        // ===== v22.12 一鍵移動（依菱形村莊座標、讀取右上角即時座標、邊走邊修正）=====
-        // 村莊是菱形地圖，四個角的座標（x,y）：
-        //   最上 (105,283)  最右 (103,313)  最下 (65,320)  最左 (69,283)
-        // 由四角推得：螢幕「往右」= (x+1, y+1)，螢幕「往下」= (x-1, y+1)
-        // 所以不能再用「X 軸按 A/D、Y 軸按 W/S」，要換成螢幕軸：
-        //   u = x + y（越大越靠右）→ 用 D / A
-        //   v = y - x（越大越靠下）→ 用 S / W
         var VILLAGE_CORNERS = [
           { x: 105, y: 283 }, { x: 103, y: 313 }, { x: 65, y: 320 }, { x: 69, y: 283 }
         ];
@@ -3390,7 +3408,6 @@
           return best ? { x: best.x, y: best.y } : null;
         }
 
-        // 讀遊戲右上角顯示的座標；讀不到（例如畫在 canvas 上）回傳 null
         function readGameCoord() {
           try {
             var r0 = scanDocForCoord(d, window);
@@ -3417,7 +3434,6 @@
           updateCoordDiffBadge();
         }
 
-        // 純決策函式：給目前/目標座標，回傳該按哪個鍵（'D'|'A'|'S'|'W'）或 null（已到）
         function pickWalkKey(cx, cy, tx, ty, prevAxis) {
           var du = (tx + ty) - (cx + cy);
           var dv = (ty - tx) - (cy - cx);
@@ -3462,12 +3478,15 @@
           function openSpaceAfterArrive(msg) {
             walkSeqRunning = false;
             autoEnterStage = 'waiting_modal';
+            autoEnterStepAt = performance.now();
             updAbStatus(msg, '#4ade80');
             tapSpaceKeyOnce(function () {
               if (isMapSelectModalOpen()) {
                 wasModalOpen = true;
                 resetModalFlow();
                 handleMapSelectModalStep(performance.now());
+              } else {
+                autoEnterStage = 'idle';
               }
             });
           }
@@ -3510,7 +3529,6 @@
           }
 
           if (startRead) {
-            // ===== 模式 A：讀得到右上角座標 → 邊走邊看、走到才停 =====
             var TICK = 50, MAX_MS = 45000, STALL_MS = 1500;
             var t0 = performance.now();
             var lastPos = { x: startRead.x, y: startRead.y };
@@ -3567,7 +3585,6 @@
             return;
           }
 
-          // ===== 模式 B：讀不到座標 → 用「目前XY」輸入值＋步速，依螢幕軸計時走 =====
           var msUnit = getMsPerUnitFromUI();
           var du = (targetX + targetY) - (curPt.x + curPt.y);
           var dv = (targetY - targetX) - (curPt.y - curPt.x);
@@ -3605,7 +3622,6 @@
           }
         }
 
-        // 每秒把右上角讀到的座標同步到「目前XY」，讓差值標籤即時更新
         var coordSyncTimer = setInterval(function () {
           if (!ui || !ui.isConnected) { clearInterval(coordSyncTimer); return; }
           if (walkSeqRunning) return;
@@ -3621,8 +3637,15 @@
             handleMapSelectModalStep(now);
             return;
           }
-          if (!walkSeqRunning && autoEnterStage === 'idle') {
-            startWalkToTargetCoord(WAR_NPC_TARGET.x, WAR_NPC_TARGET.y, WAR_NPC_TARGET.name);
+          if (!walkSeqRunning && (autoEnterStage === 'idle' || autoEnterStage === 'waiting_modal')) {
+            if (autoEnterStage === 'waiting_modal') {
+              if (!autoEnterStepAt || (now - autoEnterStepAt >= 2000)) {
+                autoEnterStepAt = now;
+                startWalkToTargetCoord(WAR_NPC_TARGET.x, WAR_NPC_TARGET.y, WAR_NPC_TARGET.name);
+              }
+            } else {
+              startWalkToTargetCoord(WAR_NPC_TARGET.x, WAR_NPC_TARGET.y, WAR_NPC_TARGET.name);
+            }
           }
         }
 
@@ -3638,10 +3661,10 @@
           pScr = false;
           pSkl = false;
 
-          if (wantSpr) {
+          if (wantSpr && !rMoveRunning) {
             spRng.value = String(sec);
             spRl.textContent = rTxt(sec);
-            if (mode !== 'spiral') {
+            if (mode !== 'spiral' && mode !== 'builtin') {
               mode = 'spiral';
               updMode();
             }
@@ -3747,16 +3770,81 @@
           }
         }
 
+        var townClickCount = 0;
+
+        function findClearReturnTownButton() {
+          var roots = collectAllSearchableRoots();
+          var best = null;
+          var bestLen = 9999;
+          for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+            var nodes = [];
+            try {
+              nodes = roots[rIdx].querySelectorAll('button, a, div, span, p, label, li');
+            } catch (_) {}
+            for (var i = 0; i < nodes.length; i++) {
+              var el = nodes[i];
+              var raw = el.textContent || '';
+              if (!raw || raw.length > 20 || raw.indexOf('回到奇岩') === -1) continue;
+              if (ui && ui.contains(el)) continue;
+              if (!isElementVisible(el)) continue;
+              var txt = raw.replace(/\s+/g, '');
+              if (txt.indexOf('回到奇岩內城') === -1 && txt.indexOf('回到奇岩城內') === -1) continue;
+              if (txt.length < bestLen) {
+                best = el;
+                bestLen = txt.length;
+              }
+            }
+          }
+          return best;
+        }
+
+        function clickElementRobust(el) {
+          var r = el.getBoundingClientRect();
+          var cx = r.left + r.width / 2;
+          var cy = r.top + r.height / 2;
+          simulateRealMouseClick(el, cx, cy);
+          setTimeout(function () {
+            try {
+              if (!el.isConnected) return;
+              var PE = window.PointerEvent;
+              var o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: cx, clientY: cy, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+              if (PE) {
+                el.dispatchEvent(new PE('pointerdown', Object.assign({ buttons: 1 }, o)));
+                el.dispatchEvent(new PE('pointerup', Object.assign({ buttons: 0 }, o)));
+              }
+              if (typeof el.click === 'function') el.click();
+            } catch (_) {}
+          }, 120);
+        }
+
         function checkAndHandleStageBanner() {
           var now = performance.now();
           checkAutoBattleEntry();
           checkAndPickLevelUpSkill(now);
+          if (rMoveRunning) {
+            updRMoveUI();
+          }
 
           if (!cClr.checked || calMode) {
             bannerActive = false;
             settleConfirmCount = 0;
             return;
           }
+
+          var clearTownBtn = findClearReturnTownButton();
+          if (clearTownBtn) {
+            if (now - lastDeathClickAt > 1500) {
+              lastDeathClickAt = now;
+              townClickCount++;
+              clickElementRobust(clearTownBtn);
+              updCalText('已點「回到奇岩內城」' + (townClickCount > 1 ? '（第 ' + townClickCount + ' 次重試）' : '') + '，準備下一輪循環...');
+              if (townClickCount === 1) {
+                stopForSettlement('已點回到奇岩內城，準備下一輪循環');
+              }
+            }
+            return;
+          }
+          townClickCount = 0;
 
           var battleBtn = findBattleImmediateButton();
           if (!battleBtn) {
@@ -3774,9 +3862,9 @@
           var btnLabel = getElementOwnOrText(battleBtn) || '立即前往';
           simulateRealMouseClick(battleBtn, r1.left + r1.width / 2, r1.top + r1.height / 2);
 
-          if (btnLabel.indexOf('立即結算') !== -1) {
-            updCalText('已點「立即結算」，準備下一輪循環...');
-            stopForSettlement('已點立即結算，準備下一輪循環');
+          if (btnLabel.indexOf('立即結算') !== -1 || btnLabel.indexOf('回到奇岩內城') !== -1 || btnLabel.indexOf('回到奇岩城內') !== -1) {
+            updCalText('已點「' + btnLabel + '」，準備下一輪循環...');
+            stopForSettlement('已點' + btnLabel + '，準備下一輪循環');
           } else {
             updCalText('已點「立即前往」，繼續下一關...');
           }
@@ -3788,7 +3876,7 @@
         bannerMonitorInterval = setInterval(checkAndHandleStageBanner, 850);
         window.__MACRO_BANNER_INTERVAL__ = bannerMonitorInterval;
 
-        function anyActive() { return movePlay || ePlay; }
+        function anyActive() { return movePlay || ePlay || rMoveRunning; }
         function anyP() { return pScr || pSkl; }
 
         function tapKeyE() {
@@ -3972,11 +4060,9 @@
             stEl.textContent = '移動狀態：選卡暫停中[' + curDir.label + remSkl + ']';
           } else if (pScr) {
             stEl.textContent = '移動狀態：畫面停止暫停';
-          } else if (mode === 'spiral') {
+          } else {
             var remTxt = spHoldRemainingSec > 0 ? ('，剩 ' + spHoldRemainingSec + ' 秒') : '';
             stEl.textContent = '移動狀態：畫圈中 [' + curDir.label + ' / ' + rTxt(spRng.value) + remTxt + ']';
-          } else {
-            stEl.textContent = '移動狀態：循環中（F2 停止）';
           }
         }
 
@@ -4045,15 +4131,10 @@
         function resumeAllAfterPause() {
           if (anyP() || hasUpgradePromptText()) return;
           if (movePlay) {
-            if (mode === 'spiral') {
-              var remToResume = (spActiveDirIdx === circleDirIdx && typeof spPausedRemainingSec === 'number' && spPausedRemainingSec > 0)
-                ? spPausedRemainingSec
-                : undefined;
-              stpSp(rid, remToResume);
-            } else {
-              updMoveSt();
-              schRec(0, rid);
-            }
+            var remToResume = (spActiveDirIdx === circleDirIdx && typeof spPausedRemainingSec === 'number' && spPausedRemainingSec > 0)
+              ? spPausedRemainingSec
+              : undefined;
+            stpSp(rid, remToResume);
           }
           if (ePlay) {
             syncE();
@@ -4207,60 +4288,263 @@
         window.addEventListener('mousedown', hSkl, true);
         window.addEventListener('keydown', hSkl, true);
 
-        function hRec(e) {
-          if (!rec || mode !== 'record' || e.repeat || e.key === 'F2' || e.key === 'F3') return;
-          var t = d.activeElement ? d.activeElement.tagName : '';
-          if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA') return;
-          ev.push({ type: e.type, key: e.key, code: e.code, keyCode: e.keyCode, time: performance.now() - st });
-          stEl.textContent = '移動狀態：錄製中 (' + ev.length + ')';
+        // ===== R 鍵：僅戰鬥中開始按，每 2 秒按一次；開啟時自動停止向外畫圈；畫面有在移動了才停止 =====
+        var rMoveRunning = false;
+        var rMoveLoopTimer = null;
+        var rLastFrameSig = null;
+
+        function hasBattleCanvasHudFeatures() {
+          var c = d.querySelector('canvas');
+          if (!c || !c.width || !c.height) return false;
+          try {
+            var W = 160, H = 90;
+            var ctx = getScratchContext(W, H);
+            if (!ctx) return false;
+            ctx.drawImage(c, 0, 0, W, H);
+            var img = ctx.getImageData(0, 0, W, H).data;
+
+            // 1. 左上角小地圖區域（x: 0~14%, y: 6~30%）通常包含地形/邊框像素
+            var minimapPixels = 0;
+            for (var y = Math.floor(H * 0.06); y < Math.floor(H * 0.30); y += 2) {
+              for (var x = 0; x < Math.floor(W * 0.14); x += 2) {
+                var idx = (y * W + x) * 4;
+                if ((img[idx] + img[idx + 1] + img[idx + 2]) > 45) minimapPixels++;
+              }
+            }
+
+            // 2. 畫面中段倒數計時 / 狀態圖示 / 戰鬥跳字亮點（x: 35~65%, y: 38~92%）
+            var midBrightPixels = 0;
+            for (var y2 = Math.floor(H * 0.38); y2 < Math.floor(H * 0.92); y2 += 2) {
+              for (var x2 = Math.floor(W * 0.35); x2 < Math.floor(W * 0.65); x2 += 2) {
+                var idx2 = (y2 * W + x2) * 4;
+                var r2 = img[idx2], g2 = img[idx2 + 1], b2 = img[idx2 + 2];
+                if (r2 > 185 && g2 > 150) midBrightPixels++;
+              }
+            }
+
+            // 3. 底部狀態列 / 出戰卡區域（x: 42~62%, y: 88~99%）
+            var bottomHudPixels = 0;
+            for (var y3 = Math.floor(H * 0.88); y3 < H; y3 += 2) {
+              for (var x3 = Math.floor(W * 0.42); x3 < Math.floor(W * 0.62); x3 += 2) {
+                var idx3 = (y3 * W + x3) * 4;
+                if ((img[idx3] + img[idx3 + 1] + img[idx3 + 2]) > 90) bottomHudPixels++;
+              }
+            }
+
+            return minimapPixels >= 8 && (midBrightPixels >= 3 || bottomHudPixels >= 4);
+          } catch (_) {
+            return false;
+          }
         }
+
+        var rLastTapAt = 0;
+
+        // 偵測畫面右側的 R 圖示：'idle' = 顯示「繞圈」(要按 R)；'active' = 顯示「繞圈中」(不能再按)；null = 找不到
+        function getRCircleState() {
+          var roots = collectAllSearchableRoots();
+          var hasIdle = false;
+          for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+            var nodes = [];
+            try {
+              nodes = roots[rIdx].querySelectorAll('button, a, div, span, p, label, li, strong, b');
+            } catch (_) {}
+            for (var i = 0; i < nodes.length; i++) {
+              var el = nodes[i];
+              var raw = el.textContent || '';
+              if (!raw || raw.length > 16 || raw.indexOf('繞圈') === -1) continue;
+              if (ui && ui.contains(el)) continue;
+              var t = raw.replace(/\s+/g, '').replace(/^[Rr]/, '');
+              if (!isElementVisible(el)) continue;
+              if (t.indexOf('繞圈中') === 0) return 'active';
+              if (t === '繞圈') hasIdle = true;
+            }
+          }
+          return hasIdle ? 'idle' : null;
+        }
+
+        function isInBattleForRKey() {
+          if (isDeathOrSettlementScreen() || isMapSelectModalOpen() || hasUpgradePromptText()) return false;
+          if (getRCircleState()) return true;
+          var coord = readGameCoord();
+          if (coord && isVillageCoord(coord.x, coord.y)) return false;
+          if (autoEnterStage === 'walking_to_npc' || autoEnterStage === 'selecting_map' ||
+              autoEnterStage === 'selecting_rate' || autoEnterStage === 'selecting_lv2' || autoEnterStage === 'waiting_modal') {
+            return false;
+          }
+          if (battleAutoTriggered || autoEnterStage === 'entered_battle' || movePlay || ePlay) {
+            return true;
+          }
+          var bodyTxt = readGameBodyText();
+          if (bodyTxt.indexOf('已進入戰鬥') !== -1 || bodyTxt.indexOf('戰鬥玩家') !== -1) {
+            return true;
+          }
+          return hasBattleCanvasHudFeatures();
+        }
+
+        function isScreenMovingForRKey() {
+          var curSig = samp();
+          if (curSig === null) return false;
+          if (rLastFrameSig === null) {
+            rLastFrameSig = curSig;
+            return false;
+          }
+          if (curSig !== rLastFrameSig) {
+            rLastFrameSig = curSig;
+            return true;
+          }
+          return false;
+        }
+
+        var rTapping = false;
+        function tapKeyR() {
+          rTapping = true;
+          setTimeout(function () { rTapping = false; }, 200);
+          foc();
+          sendK({ type: 'keydown', key: 'r', code: 'KeyR', keyCode: 82 });
+          sendK({ type: 'keypress', key: 'r', code: 'KeyR', keyCode: 82, charCode: 114 });
+          setTimeout(function () {
+            sendK({ type: 'keyup', key: 'r', code: 'KeyR', keyCode: 82 });
+          }, 50);
+        }
+
+        function updRMoveUI(txt, color) {
+          if (bRRun) {
+            bRRun.disabled = rMoveRunning;
+            bRRun.style.background = rMoveRunning ? '#4b5563' : '#059669';
+          }
+          if (bRStop) {
+            bRStop.disabled = !rMoveRunning;
+            bRStop.style.background = rMoveRunning ? '#dc2626' : '#6b7280';
+          }
+          if (rMoveSt) {
+            if (txt) {
+              rMoveSt.textContent = txt;
+            } else {
+              rMoveSt.textContent = rMoveRunning ? '執行中：看到「繞圈」才按 R' : '已停止';
+            }
+            if (color) rMoveSt.style.color = color;
+            else rMoveSt.style.color = rMoveRunning ? '#34d399' : '#9ca3af';
+          }
+        }
+
+        function clearRMoveTimer() {
+          if (rMoveLoopTimer) {
+            clearInterval(rMoveLoopTimer);
+            rMoveLoopTimer = null;
+          }
+        }
+
+        function stepRKeyTick() {
+          if (!rMoveRunning) {
+            clearRMoveTimer();
+            return;
+          }
+          // R 鍵執行中，向外畫圈一律不能跑
+          if (movePlay) stopMove('移動狀態：R 鍵執行中，已停止向外畫圈');
+
+          if (isDeathOrSettlementScreen() || hasUpgradePromptText() || findClearReturnTownButton()) {
+            updRMoveUI('非戰鬥中，不按 R', '#fbbf24');
+            return;
+          }
+
+          var st = getRCircleState();
+          if (st === 'active') {
+            updRMoveUI('偵測到「繞圈中」，不按 R', '#34d399');
+            return;
+          }
+          if (st === 'idle') {
+            var nowT = performance.now();
+            if (nowT - rLastTapAt < 1500) return;
+            rLastTapAt = nowT;
+            tapKeyR();
+            updRMoveUI('偵測到「繞圈」，已按 R', '#38bdf8');
+            return;
+          }
+          updRMoveUI('未偵測到繞圈圖示，不按 R', '#fbbf24');
+        }
+
+        function startRKeyMove() {
+          clearRMoveTimer();
+          if (movePlay) {
+            stopMove('移動狀態：R 鍵已啟動，停止向外畫圈');
+          }
+          rMoveRunning = true;
+          rLastFrameSig = samp();
+          rLastTapAt = 0;
+          ensureMon();
+          stepRKeyTick();
+          rMoveLoopTimer = setInterval(stepRKeyTick, 1000);
+        }
+
+        function stopRKeyMove() {
+          clearRMoveTimer();
+          rMoveRunning = false;
+          rLastFrameSig = null;
+          sendK({ type: 'keyup', key: 'r', code: 'KeyR', keyCode: 82 });
+          updRMoveUI('已停止', '#9ca3af');
+          if (!anyActive()) stopMon();
+        }
+
+        if (bRRun) bRRun.onclick = function () { startRKeyMove(); };
+        if (bRStop) bRStop.onclick = function () { stopRKeyMove(); };
 
         function hKey(e) {
           if (e.key === 'F2' || e.code === 'F2') {
             e.preventDefault(); e.stopPropagation();
             if (movePlay) stopMove();
-            else if (rec) { stopMove(); if (ev.length) startMove(); }
-            else if (mode === 'spiral' || ev.length) startMove();
+            else startMove();
           } else if (e.key === 'F3' || e.code === 'F3') {
             e.preventDefault(); e.stopPropagation();
             if (ePlay) stopE();
             else startE();
+          } else if (e.key === 'r' || e.key === 'R' || e.code === 'KeyR') {
+            if (!e.isTrusted || rTapping) return;
+            var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (!isInBattleForRKey()) {
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
+            if (!e.repeat) {
+              e.preventDefault();
+              e.stopPropagation();
+              startRKeyMove();
+            }
           }
         }
         window.addEventListener('keydown', hKey, true);
-        window.addEventListener('keydown', hRec, true);
-        window.addEventListener('keyup', hRec, true);
-
-        function startRec() {
-          stopMove(); mode = 'record'; updMode(); ev = []; rec = true; st = performance.now();
-          stEl.textContent = '移動狀態：錄製中...';
-          bRec.disabled = true; bPly.disabled = true; bStp.disabled = false; foc();
-        }
 
         function startMove() {
-          if (mode === 'record' && !ev.length) return;
+          if (rMoveRunning) {
+            stEl.textContent = '移動狀態：R 鍵執行中，不啟動向外畫圈';
+            return;
+          }
+          mode = 'spiral';
           rid += 1; var id0 = rid; rec = false; movePlay = true; pScr = false; pSkl = false; settleConfirmCount = 0;
           relOnce();
-          if (mode === 'spiral') { angIdx = 0; ss = 0; circleDirIdx = 0; resetSpiralStepProgress(); } else ld = ev[ev.length - 1].time + 50;
-          bRec.disabled = true; bPly.disabled = true; bStp.disabled = false; updMoveSt(); foc();
+          angIdx = 0; ss = 0; circleDirIdx = 0; resetSpiralStepProgress();
+          bPly.disabled = true; bStp.disabled = false; updMoveSt(); foc();
           clrT();
           if (hasUpgradePromptText()) {
             pauseFor('skill');
           } else if (!anyP()) {
-            if (mode === 'spiral') stpSp(id0); else schRec(0, id0);
+            stpSp(id0);
           }
           ensureMon();
         }
 
         function stopMove(customMsg) {
+          mode = 'spiral';
           rid += 1; rec = false; movePlay = false; settleConfirmCount = 0; resetSpiralStepProgress(); clrT(); fRel(true);
-          bRec.disabled = false; bPly.disabled = mode === 'record' ? !ev.length : false; bStp.disabled = true;
-          stEl.textContent = customMsg || (mode === 'spiral' ? '移動狀態：畫圈已停止' : '移動狀態：待機 (' + ev.length + ' 動作)');
+          bPly.disabled = false; bStp.disabled = true;
+          stEl.textContent = customMsg || '移動狀態：畫圈已停止';
           if (!anyActive()) stopMon();
         }
 
         function stopForSettlement(reasonMsg) {
           ePlay = false;
+          rLastTapAt = 0;
           settleConfirmCount = 0;
           battleAutoTriggered = false;
           battleDetectStreak = 0;
@@ -4275,6 +4559,7 @@
         function fullResetPlugin() {
           closeSkillPopup();
           ePlay = false;
+          stopRKeyMove();
           settleConfirmCount = 0;
           clearETimer();
           updEUI();
@@ -4334,45 +4619,24 @@
           villageConfirmStreak = 0;
           updAbStatus();
 
+          mode = 'spiral';
           updMode();
           updCalText('已完全重置外掛狀態');
-          stEl.textContent = '移動狀態：待機 (' + ev.length + ' 動作)';
+          stEl.textContent = '移動狀態：畫圈待機（按 F2 開始）';
         }
 
         bFullRst.onclick = fullResetPlugin;
 
         bRst.onclick = function () {
           rid += 1; var id0 = rid; clrT(); fRel(true); foc();
-          if (movePlay && !anyP()) { if (mode === 'spiral') stpSp(id0); else schRec(0, id0); }
-          stEl.textContent = movePlay ? '移動狀態：已重置方向鍵，繼續' : '移動狀態：已重置方向鍵 (' + ev.length + ')';
-        };
-        bSv.onclick = function () {
-          if (!ev.length) { alert('沒有可存的動作！'); return; }
-          var n = (mNm.value || mSel.value || '').trim();
-          if (!n) { alert('請輸入腳本名稱！'); return; }
-          var m = loadM(); m[n] = ev; saveM(m); refSel(n);
-          stEl.textContent = '移動狀態：已存「' + n + '」';
-        };
-        bLd.onclick = function () {
-          var n = mSel.value; if (!n) return;
-          var m = loadM(); if (!m[n]) return;
-          stopMove(); mode = 'record'; updMode();
-          ev = m[n].map(function (x) { return Object.assign({}, x); });
-          mNm.value = n; bPly.disabled = !ev.length;
-          stEl.textContent = '移動狀態：已載入「' + n + '」';
-        };
-        bDl.onclick = function () {
-          var n = mSel.value; if (!n) return;
-          var m = loadM(); delete m[n]; saveM(m); refSel();
-          stEl.textContent = '移動狀態：已刪除「' + n + '」';
+          if (movePlay && !anyP()) { stpSp(id0); }
+          stEl.textContent = movePlay ? '移動狀態：已重置方向鍵，繼續' : '移動狀態：已重置方向鍵';
         };
 
-        bRec.onclick = startRec;
         bPly.onclick = startMove;
         bStp.onclick = function () { stopMove(); };
         spRng.value = String(abCfg.spiralSec);
         spRl.textContent = rTxt(abCfg.spiralSec);
-        refSel();
         updMode();
         updEUI();
       }
