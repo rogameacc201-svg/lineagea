@@ -406,7 +406,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;cursor:move;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">天堂1.0.1版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;">天堂1.0.2版</span>' +
             '<div style="display:flex;align-items:center;gap:4px;">' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#fbbf24;">F2:移動</span>' +
               '<span style="font-size:11px;background:#374151;padding:2px 5px;border-radius:4px;color:#38bdf8;">F3:E鍵</span>' +
@@ -4355,9 +4355,28 @@
         }
 
         // 偵測畫面右側的 R 圖示：'idle' = 顯示「繞圈」(要按 R)；'active' = 顯示「繞圈中」(不能再按)；null = 找不到
+        var rDbg = '';
+
+        function rIconTopmost(el) {
+          try {
+            var r = el.getBoundingClientRect();
+            var hit = d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!hit && (el === hit || el.contains(hit) || hit.contains(el));
+          } catch (_) {
+            return true;
+          }
+        }
+
+        function rNodeDesc(el) {
+          var r = el.getBoundingClientRect();
+          var cls = (typeof el.className === 'string' ? el.className : '').trim().split(/\s+/)[0] || '';
+          return el.tagName.toLowerCase() + (cls ? '.' + cls : '') + '@' + Math.round(r.left) + ',' + Math.round(r.top);
+        }
+
+        // 偵測畫面右側的 R 圖示：'idle' = 「繞圈」(要按 R)；'active' = 「繞圈中」(不能再按)；null = 找不到
         function getRCircleState() {
           var roots = collectAllSearchableRoots();
-          var hasIdle = false;
+          var idleList = [], activeList = [];
           for (var rIdx = 0; rIdx < roots.length; rIdx++) {
             var nodes = [];
             try {
@@ -4370,11 +4389,31 @@
               if (ui && ui.contains(el)) continue;
               var t = raw.replace(/\s+/g, '').replace(/^[Rr]/, '');
               if (!isRIconVisible(el)) continue;
-              if (t.indexOf('繞圈中') === 0) return 'active';
-              if (t === '繞圈') hasIdle = true;
+              if (t.indexOf('繞圈中') === 0) activeList.push(el);
+              else if (t === '繞圈') idleList.push(el);
             }
           }
-          return hasIdle ? 'idle' : null;
+          var state = null, pick = null;
+          if (activeList.length && idleList.length) {
+            // 兩種同時存在（通常是上一場殘留的舊圖示）：以實際在最上層、且在文件中較後面（較新）的為準
+            var aTop = activeList.filter(rIconTopmost);
+            var iTop = idleList.filter(rIconTopmost);
+            if (aTop.length && !iTop.length) { state = 'active'; pick = aTop[aTop.length - 1]; }
+            else if (iTop.length && !aTop.length) { state = 'idle'; pick = iTop[iTop.length - 1]; }
+            else {
+              var aLast = (aTop.length ? aTop : activeList);
+              var iLast = (iTop.length ? iTop : idleList);
+              var ae = aLast[aLast.length - 1], ie = iLast[iLast.length - 1];
+              if (ae.compareDocumentPosition(ie) & 4) { state = 'idle'; pick = ie; }
+              else { state = 'active'; pick = ae; }
+            }
+          } else if (activeList.length) {
+            state = 'active'; pick = activeList[activeList.length - 1];
+          } else if (idleList.length) {
+            state = 'idle'; pick = idleList[idleList.length - 1];
+          }
+          rDbg = '[繞圈中x' + activeList.length + ' 繞圈x' + idleList.length + (pick ? ' 採用' + rNodeDesc(pick) : '') + ']';
+          return state;
         }
 
         function isInBattleForRKey() {
@@ -4467,7 +4506,7 @@
 
           var st = getRCircleState();
           if (st === 'active') {
-            updRMoveUI('偵測到「繞圈中」，不按 R', '#34d399');
+            updRMoveUI('偵測到「繞圈中」，不按 R ' + rDbg, '#34d399');
             return;
           }
           if (st === 'idle') {
@@ -4475,10 +4514,10 @@
             if (nowT - rLastTapAt < 1500) return;
             rLastTapAt = nowT;
             tapKeyR();
-            updRMoveUI('偵測到「繞圈」，已按 R', '#38bdf8');
+            updRMoveUI('偵測到「繞圈」，已按 R ' + rDbg, '#38bdf8');
             return;
           }
-          updRMoveUI('未偵測到繞圈圖示，不按 R', '#fbbf24');
+          updRMoveUI('未偵測到繞圈圖示，不按 R ' + rDbg, '#fbbf24');
         }
 
         function startRKeyMove() {
