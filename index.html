@@ -217,10 +217,6 @@
         <button id="btn-copy" type="button" class="secondary">複製編碼後 Bookmarklet 碼</button>
         <span id="msg" class="msg"></span>
       </div>
-      <div id="hosted-info" class="note" style="display:none;">
-        <b>這個書籤會自動更新：</b>書籤每次執行都會從這個網站載入最新版外掛，作者更新後你不用重新安裝。<br>
-        <span id="us-wrap" style="display:none;">另一種更穩的方式：已安裝 Tampermonkey 的話，<a id="us-link" href="#">點這裡一鍵安裝腳本</a>，之後打開遊戲就自動載入並自動更新。</span>
-      </div>
     </div>
 
     <div class="section-title">更新紀錄</div>
@@ -293,21 +289,6 @@
         </ul>
       </details>
     </div>
-    <details id="author" style="display:none;margin-top:26px;">
-      <summary>作者工具：上傳到 GitHub 讓別人一鍵使用</summary>
-      <ul style="list-style:none;padding-left:0;">
-        <li>
-          <div class="field">GitHub 帳號 <input id="gh-user" size="14"> 倉庫名稱 <input id="gh-repo" size="14"> 分支 <input id="gh-branch" size="6" value="main"></div>
-          <div class="actions">
-            <button id="btn-dl-js" type="button">下載 plugin.js</button>
-            <button id="btn-dl-us" type="button" class="secondary">下載 plugin.user.js</button>
-          </div>
-        </li>
-        <li>把這個 html 另存成 <b>index.html</b>，連同 <b>plugin.js</b>、<b>plugin.user.js</b> 三個檔案放到同一個 GitHub 倉庫的根目錄。</li>
-        <li>倉庫的 Settings → Pages，Source 選你的分支（root），等 1～2 分鐘後把 <b>https://帳號.github.io/倉庫名稱/</b> 分享給別人。</li>
-        <li>之後更新：改好外掛 → 用本機開這個 html → 重新下載 plugin.js 與 plugin.user.js → 覆蓋上傳。別人下次執行書籤就是新版。</li>
-      </ul>
-    </details>
     <div class="foot">◆ 天堂倖存者 粉絲服務器 ◆</div>
   </div>
 
@@ -5315,78 +5296,8 @@
         document.title = verM[0];
         document.getElementById('page-title').textContent = verM[0];
       }
-      var isHosted = /^https?:$/.test(location.protocol);
-      var baseUrl = location.href.replace(/[#?].*$/, '').replace(/[^\/]*$/, '');
-      var loaderHref = 'javascript:' + encodeURIComponent(
-        "(function(){var s=document.createElement('script');s.src='" + baseUrl + "plugin.js?t='+Date.now();" +
-        "s.onerror=function(){alert('外掛載入失敗：可能被網站的安全設定擋住，請改用 Tampermonkey 安裝方式');};" +
-        "document.head.appendChild(s);})();");
-      if (isHosted) bookmarkletHref = loaderHref;
       var linkEl = document.getElementById('bookmarklet-link');
       linkEl.setAttribute('href', bookmarkletHref);
-
-      // 在 GitHub Pages 上：顯示自動更新說明與 Tampermonkey 一鍵安裝連結
-      var ghm = /^([^.]+)\.github\.io$/.exec(location.hostname);
-      if (isHosted) {
-        document.getElementById('hosted-info').style.display = 'block';
-        if (ghm) {
-          var repoName = location.pathname.split('/')[1] || (ghm[1] + '.github.io');
-          document.getElementById('us-link').href = 'https://raw.githubusercontent.com/' + ghm[1] + '/' + repoName + '/main/plugin.user.js';
-          document.getElementById('us-wrap').style.display = 'inline';
-        }
-      }
-
-      // 作者工具（本機開啟或網址加 #author 才顯示）
-      var verTxt = (verM ? verM[0] : '').replace(/[^0-9.]/g, '') || '1.0.0';
-      function readAuthor() {
-        try { return JSON.parse(localStorage.getItem('ls_author') || '{}'); } catch (_) { return {}; }
-      }
-      if (!isHosted || location.hash === '#author') {
-        document.getElementById('author').style.display = 'block';
-        var au = readAuthor();
-        ['user', 'repo', 'branch'].forEach(function (k) {
-          var el = document.getElementById('gh-' + k);
-          if (au[k]) el.value = au[k];
-          el.addEventListener('input', function () {
-            var cur = readAuthor();
-            cur[k] = el.value.trim();
-            try { localStorage.setItem('ls_author', JSON.stringify(cur)); } catch (_) {}
-          });
-        });
-      }
-      function saveFile(name, text) {
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript;charset=utf-8' }));
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
-      document.getElementById('btn-dl-js').addEventListener('click', function () {
-        saveFile('plugin.js', rawScript + ';\n');
-        document.getElementById('msg').textContent = '已下載 plugin.js';
-      });
-      document.getElementById('btn-dl-us').addEventListener('click', function () {
-        var u = document.getElementById('gh-user').value.trim();
-        var r = document.getElementById('gh-repo').value.trim();
-        var b = document.getElementById('gh-branch').value.trim() || 'main';
-        var head = '// ==UserScript==\n' +
-          '// @name         天堂倖存者外掛\n' +
-          '// @namespace    local.lineage.survivors\n' +
-          '// @version      ' + verTxt + '\n' +
-          '// @description  天堂倖存者 粉絲服務器 外掛面板\n' +
-          '// @match        *://*.game155.com/*\n' +
-          '// @run-at       document-idle\n' +
-          '// @noframes\n' +
-          '// @grant        none\n';
-        if (u && r) {
-          var raw = 'https://raw.githubusercontent.com/' + u + '/' + r + '/' + b + '/plugin.user.js';
-          head += '// @updateURL    ' + raw + '\n// @downloadURL  ' + raw + '\n';
-        }
-        head += '// ==/UserScript==\n\n';
-        saveFile('plugin.user.js', head + rawScript + ';\n');
-        document.getElementById('msg').textContent = u && r ? '已下載 plugin.user.js（含自動更新網址）' : '已下載 plugin.user.js（尚未填帳號與倉庫，所以沒有自動更新網址）';
-      });
 
       document.getElementById('btn-test').addEventListener('click', function () {
         runMacroTool();
