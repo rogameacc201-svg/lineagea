@@ -301,6 +301,7 @@
                 spiralSec: normSpiralSec(raw.spiralSec !== undefined ? raw.spiralSec : 2),
                 pressE: raw.pressE !== undefined ? !!raw.pressE : true,
                 enterFireCave: !!raw.enterFireCave,
+                enterOuri: !!raw.enterOuri,
                 giveUpVillage: !!raw.giveUpVillage
               };
             }
@@ -321,6 +322,7 @@
             spiralSec: 2,
             pressE: true,
             enterFireCave: false,
+            enterOuri: false,
             giveUpVillage: false
           };
         }
@@ -406,7 +408,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.0.3版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.0版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止</button>' +
@@ -614,6 +616,10 @@
                   '<input id="c-fire-cave" type="checkbox">' +
                   '<span>自動點「立即進入火龍窟」</span>' +
                 '</label>' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;">' +
+                  '<input id="c-ouri" type="checkbox">' +
+                  '<span>自動點「立即進入歐瑞」（進入後按 H 開設定視窗並完全停止）</span>' +
+                '</label>' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#cbd5e1;">' +
                   '<input id="c-giveup-village" type="checkbox">' +
                   '<span>自動點「放棄回到村莊」</span>' +
@@ -766,7 +772,7 @@
         var hdr = $('m-hdr'), bdy = $('m-bdy'), bCol = $('b-col'), stEl = $('m-st'), eStEl = $('e-st');
         var mSpr = $('m-spr'), spPnl = $('sp-pnl'), spRng = $('sp-rng'), spRl = $('sp-rl'), spKs = $('sp-ks');
         var bRRun = $('b-r-run'), bRStop = $('b-r-stop'), rMoveSt = $('r-move-st');
-        var cClr = $('c-clr'), cFireCave = $('c-fire-cave'), cGiveupVillage = $('c-giveup-village');
+        var cClr = $('c-clr'), cFireCave = $('c-fire-cave'), cGiveupVillage = $('c-giveup-village'), cOuri = $('c-ouri');
         var bCal = $('b-cal'), bCalClr = $('b-cal-clr'), calSt = $('cal-st');
         var cScr = $('c-scr'), cSkl = $('c-skl'), bEPly = $('b-e-ply'), bEStp = $('b-e-stp');
         var bPly = $('b-ply'), bStp = $('b-stp'), bRst = $('b-rst');
@@ -838,6 +844,10 @@
           cFireCave.checked = !!(abCfg.enterFireCave && !abCfg.giveUpVillage);
           cGiveupVillage.checked = !!(abCfg.giveUpVillage && !cFireCave.checked);
         }
+        if (cOuri) {
+          cOuri.checked = !!abCfg.enterOuri;
+          if (cOuri.checked && cGiveupVillage) cGiveupVillage.checked = false;
+        }
         refreshRateButtonsUI();
 
         function syncAbCfgFromUI(changedEl) {
@@ -845,6 +855,12 @@
             cGiveupVillage.checked = false;
           } else if (changedEl === cGiveupVillage && cGiveupVillage && cGiveupVillage.checked && cFireCave) {
             cFireCave.checked = false;
+          }
+          // 勾「立即進入歐瑞」就不能同時勾「放棄回到村莊」（避免點到放棄並回到奇岩內城）
+          if (changedEl === cOuri && cOuri && cOuri.checked && cGiveupVillage) {
+            cGiveupVillage.checked = false;
+          } else if (changedEl === cGiveupVillage && cGiveupVillage && cGiveupVillage.checked && cOuri) {
+            cOuri.checked = false;
           }
           var curPt = getCurrentCoordFromUI();
           var msUnit = getMsPerUnitFromUI();
@@ -866,6 +882,7 @@
             spiralSec: normSpiralSec(sAbSec.value),
             pressE: !!cAbE.checked,
             enterFireCave: !!(cFireCave && cFireCave.checked),
+            enterOuri: !!(cOuri && cOuri.checked),
             giveUpVillage: !!(cGiveupVillage && cGiveupVillage.checked)
           };
           saveAutoBattleCfg(abCfg);
@@ -982,7 +999,7 @@
           });
         }
 
-        [cAbEn, cAbNpc, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cClr].forEach(function (el) {
+        [cAbEn, cAbNpc, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cOuri, cClr].forEach(function (el) {
           if (el) {
             el.addEventListener('change', function () {
               if (el === cClr) {
@@ -1512,23 +1529,19 @@
           closeSkillPopup();
           if (col) {
             bdy.style.display = 'none';
-            hdr.style.marginBottom = '0';
             ui.style.width = 'auto';
             ui.style.padding = '7px 10px';
             ui.style.borderRadius = '8px';
-            hdr.firstElementChild.style.display = 'none';
-            hdr.children[1].children[0].style.display = 'none';
-            hdr.children[1].children[1].style.display = 'none';
+            hdr.style.margin = '-7px -10px 0';
+            hdr.style.padding = '7px 10px';
             bCol.textContent = '< 工具';
           } else {
             bdy.style.display = '';
-            hdr.style.marginBottom = '8px';
             ui.style.width = '308px';
             ui.style.padding = '10px 12px';
             ui.style.borderRadius = '8px';
-            hdr.firstElementChild.style.display = '';
-            hdr.children[1].children[0].style.display = '';
-            hdr.children[1].children[1].style.display = '';
+            hdr.style.margin = '-10px -12px 8px';
+            hdr.style.padding = '10px 12px 6px';
             bCol.textContent = '收合';
           }
           applySavedUiPosition();
@@ -3690,12 +3703,110 @@
 
         var lastDeathClickAt = 0;
 
+        // ===== 歐瑞雪原裂隙 =====
+        var ouriFlowRunning = false, ouriFlowTimer = null, ouriRResume = false;
+
+        function findOuriEnterButton() {
+          var roots = collectAllSearchableRoots();
+          var best = null, bestLen = 9999;
+          for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+            var all = [];
+            try { all = Array.from(roots[rIdx].querySelectorAll('button, a, div, span, p, label, li')); } catch (_) {}
+            for (var i = 0; i < all.length; i++) {
+              var el = all[i];
+              var raw = el.textContent || '';
+              if (!raw || raw.length > 40 || raw.indexOf('進入歐瑞') === -1) continue;
+              if (ui && ui.contains(el)) continue;
+              if (!isElementVisible(el)) continue;
+              var txt = getElementOwnOrText(el);
+              if (!txt || txt.length > 40) continue;
+              if (txt.indexOf('立即進入歐瑞') !== -1 || (txt.indexOf('進入歐瑞') !== -1 && txt.indexOf('裂隙') === -1)) {
+                if (txt.length < bestLen) { best = el; bestLen = txt.length; }
+              }
+            }
+          }
+          return best;
+        }
+
+        function isOuriRiftScreen() {
+          return !!findVisibleNodeByExactOrPartialText(['發現歐瑞雪原裂隙', '立即進入歐瑞'], 40, false);
+        }
+
+        // 圖二：按 H 跳出的「快捷鍵 & 指令」設定視窗
+        function isSettingsWindowOpen() {
+          return !!findVisibleNodeByExactOrPartialText(['關閉所有視窗', '這個視窗（快捷鍵）', '這個視窗(快捷鍵)', '快捷鍵 & 指令', '快捷鍵&指令'], 30, false);
+        }
+
+        function sendKOnce(e) {
+          var t = d.querySelector('canvas') || d.activeElement || d.body;
+          try { dispatchKeyToTarget(t, e); } catch (_) {}
+        }
+
+        function tapKeyH() {
+          foc();
+          sendKOnce({ type: 'keydown', key: 'h', code: 'KeyH', keyCode: 72 });
+          sendKOnce({ type: 'keypress', key: 'h', code: 'KeyH', keyCode: 72, charCode: 104 });
+          setTimeout(function () {
+            sendKOnce({ type: 'keyup', key: 'h', code: 'KeyH', keyCode: 72 });
+          }, 50);
+        }
+
+        function cancelOuriFlow() {
+          if (ouriFlowTimer) clearInterval(ouriFlowTimer);
+          ouriFlowTimer = null;
+          ouriFlowRunning = false;
+        }
+
+        function startOuriHKeyFlow() {
+          if (ouriFlowRunning) return;
+          ouriFlowRunning = true;
+          ouriRResume = !!rMoveRunning;
+          stopCheckedActions(true);             // 完全停止（直到按「開始執行」）
+          if (rMoveRunning) stopRKeyMove();
+          var startAt = performance.now(), lastPress = 0, tries = 0;
+          updAbStatus('已點「立即進入歐瑞」，準備按 H 開設定視窗...', '#38bdf8');
+          ouriFlowTimer = setInterval(function () {
+            var t = performance.now();
+            if (t - startAt < 2500) return;
+            if (findOuriEnterButton() || isOuriRiftScreen()) { startAt = t; return; }
+            if (isSettingsWindowOpen()) {
+              cancelOuriFlow();
+              updAbStatus('設定視窗已開啟，外掛已完全停止；按「開始執行」才會繼續', '#34d399');
+              return;
+            }
+            if (t - lastPress < 1500) return;
+            if (tries >= 60) {
+              cancelOuriFlow();
+              updAbStatus('按了 60 次 H 仍未看到設定視窗，外掛已完全停止', '#f87171');
+              return;
+            }
+            lastPress = t;
+            tries++;
+            tapKeyH();
+            updAbStatus('已按 H（第 ' + tries + ' 次），等待設定視窗出現...', '#38bdf8');
+          }, 500);
+        }
+
         function checkAutoBattleEntry() {
           var now = performance.now();
 
           if (!cClr.checked) {
             return;
           }
+
+          var wantOuri = !!(cOuri && cOuri.checked);
+          if (wantOuri && !ouriFlowRunning) {
+            var ouriBtn = findOuriEnterButton();
+            if (ouriBtn && (now - lastDeathClickAt > 1200)) {
+              lastDeathClickAt = now;
+              clickElementRobust(ouriBtn);
+              updCalText('已點「立即進入歐瑞」');
+              startOuriHKeyFlow();
+              return;
+            }
+          }
+          // 勾了歐瑞：歐瑞選擇畫面一律不點「放棄並回到奇岩內城」
+          if (wantOuri && isOuriRiftScreen()) return;
 
           var wantFireCave = !!(cFireCave && cFireCave.checked);
           var wantGiveupVillage = !!(cGiveupVillage && cGiveupVillage.checked);
@@ -3790,6 +3901,11 @@
         function runCheckedActions() {
           userHalted = false;
           updRunBarUI();
+          if (ouriFlowRunning) cancelOuriFlow();
+          if (ouriRResume) {
+            ouriRResume = false;
+            if (!rMoveRunning) startRKeyMove();
+          }
           var inBattle = getRCircleState() !== null;
           if (cAbEn && cAbEn.checked && !inBattle) {
             // 村莊自動出戰：走往戰局傳送師，出發後會依勾選自動開畫圈 / 按 E
@@ -3800,8 +3916,9 @@
           triggerAutoBattleActions();
         }
 
-        function stopCheckedActions() {
+        function stopCheckedActions(fromOuriFlow) {
           userHalted = true;
+          if (ouriFlowRunning && !fromOuriFlow) cancelOuriFlow();
           stopAutoEnterMovement();
           battleAutoTriggered = false;
           battleDetectStreak = 0;
@@ -3868,7 +3985,7 @@
           checkAutoBattleEntry();
           checkAndPickLevelUpSkill(now);
           if (rMoveRunning) {
-            if (!rMoveLoopTimer) rMoveLoopTimer = setInterval(stepRKeyTick, 1000);
+            if (!rMoveLoopTimer) rMoveLoopTimer = setInterval(stepRKeyTick, 500);
             updRMoveUI();
           }
 
@@ -3877,6 +3994,8 @@
             settleConfirmCount = 0;
             return;
           }
+
+          if (cOuri && cOuri.checked && isOuriRiftScreen()) return;
 
           var clearTownBtn = findClearReturnTownButton();
           if (clearTownBtn) {
@@ -4439,6 +4558,13 @@
               else if (t === '繞圈') idleList.push(el);
             }
           }
+          // 圖示在畫面右側：若有右側的就只看右側的（過濾上一場殘留在別處的舊元素）
+          var vw = window.innerWidth || 1920;
+          var onRight = function (el) {
+            try { var r = el.getBoundingClientRect(); return (r.left + r.width / 2) > vw * 0.55; } catch (_) { return true; }
+          };
+          var aR = activeList.filter(onRight), iR = idleList.filter(onRight);
+          if (aR.length || iR.length) { activeList = aR; idleList = iR; }
           var state = null, pick = null;
           if (activeList.length && idleList.length) {
             // 兩種同時存在（通常是上一場殘留的舊圖示）：以實際在最上層、且在文件中較後面（較新）的為準
@@ -4447,11 +4573,9 @@
             if (aTop.length && !iTop.length) { state = 'active'; pick = aTop[aTop.length - 1]; }
             else if (iTop.length && !aTop.length) { state = 'idle'; pick = iTop[iTop.length - 1]; }
             else {
-              var aLast = (aTop.length ? aTop : activeList);
+              // 無法分辨：視為「繞圈」去按 R，避免進戰鬥後卡住不按
               var iLast = (iTop.length ? iTop : idleList);
-              var ae = aLast[aLast.length - 1], ie = iLast[iLast.length - 1];
-              if (ae.compareDocumentPosition(ie) & 4) { state = 'idle'; pick = ie; }
-              else { state = 'active'; pick = ae; }
+              state = 'idle'; pick = iLast[iLast.length - 1];
             }
           } else if (activeList.length) {
             state = 'active'; pick = activeList[activeList.length - 1];
@@ -4507,6 +4631,7 @@
           }, 50);
         }
 
+        var rEvtLog = [], rLastLogTxt = '';
         function updRMoveUI(txt, color) {
           if (bRRun) {
             bRRun.disabled = rMoveRunning;
@@ -4519,6 +4644,13 @@
           if (rMoveSt) {
             if (txt) {
               rMoveSt.textContent = txt;
+              if (txt !== rLastLogTxt) {
+                rLastLogTxt = txt;
+                var tt = new Date();
+                rEvtLog.push(('0' + tt.getHours()).slice(-2) + ':' + ('0' + tt.getMinutes()).slice(-2) + ':' + ('0' + tt.getSeconds()).slice(-2) + ' ' + txt);
+                if (rEvtLog.length > 12) rEvtLog.shift();
+                rMoveSt.title = rEvtLog.join('\n');
+              }
             } else {
               rMoveSt.textContent = rMoveRunning ? '執行中：看到「繞圈」才按 R' : '已停止';
             }
@@ -4557,7 +4689,7 @@
           }
           if (st === 'idle') {
             var nowT = performance.now();
-            if (nowT - rLastTapAt < 1500) return;
+            if (nowT - rLastTapAt < 1100) return;
             rLastTapAt = nowT;
             tapKeyR();
             updRMoveUI('偵測到「繞圈」，已按 R ' + rDbg, '#38bdf8');
@@ -4576,7 +4708,7 @@
           rLastTapAt = 0;
           ensureMon();
           stepRKeyTick();
-          rMoveLoopTimer = setInterval(stepRKeyTick, 1000);
+          rMoveLoopTimer = setInterval(stepRKeyTick, 500);
         }
 
         function stopRKeyMove() {
@@ -4710,6 +4842,7 @@
 
           cClr.checked = true;
           if (cFireCave) cFireCave.checked = false;
+          if (cOuri) cOuri.checked = false;
           if (cGiveupVillage) cGiveupVillage.checked = false;
           cScr.checked = false;
           cSkl.checked = true;
