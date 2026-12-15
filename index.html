@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.4版</title>
+  <title>天堂1.1.6版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.4版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.6版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,25 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.4版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.6版 修正<span class="tag">最新</span></summary>
+        <ul>
+          <li>技能順序拖曳改成「插入」：拖到哪個位置就排在那裡，被擠到的技能順延一格，不再兩個技能直接互換。</li>
+          <li>修正按「完全停止」後偶爾又自己開始：重複點書籤時，舊的外掛實例會留在背景繼續跑，現在重新注入時會先把舊實例的計時器與監聽全部清除；另外停止後，排隊中的走路、選地圖、販賣商與出戰流程一律不再執行。</li>
+          <li>「完全停止」現在也會一併停止 R 鍵，按「開始執行」時，若原本 R 鍵有在跑會自動恢復。</li>
+          <li>移除面板最下方紅色的「外掛完全重置」按鈕。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.5版 修正</summary>
+        <ul>
+          <li>修正難易度（普通／噩夢／地獄）選不到：相容「噩夢／惡夢」寫法、卡片式按鈕與下拉選單，點完會確認有選到，沒選到會重試（最多 5 次），狀態列會顯示找到幾個、點了哪個元素。</li>
+          <li>進入歐瑞後的「自動按 H（開設定視窗）」與「完全停止外掛」改成兩個勾選框，預設都勾；都不勾時，點進歐瑞後外掛照常繼續循環。</li>
+          <li>火龍窟／歐瑞視窗選「放棄並回到奇岩內城」時，會先按一次，2 秒後再按一次，處理第二次驗證。</li>
+          <li>新增「戰局傳送師 (87,285)」「販賣商 (81,285)」兩個勾選框，有勾才執行。販賣商流程：走到 (81,285) → 空白鍵開 NPC → 點「賣出物品」→ 點「一鍵賣出已勾選」→ 按 ESC 回村莊 → 接著走戰局傳送師，每一步之間等待「延遲點擊秒數」，並隨每一輪循環。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.4版 修正</summary>
         <ul>
           <li>血量自動按鍵加快反應：血條低於 50% 連續 0.3 秒就按；之後如果還是低於 50%，每隔 1 秒再按一次（原本是 1 秒後才按、再隔 3 秒）。</li>
         </ul>
@@ -296,6 +314,48 @@
     (function () {
       function runMacroTool() {
         var d = document;
+        // ---- 先清掉上一次注入留下的舊實例（計時器、監聽、介面），避免舊實例在背景偷偷執行 ----
+        if (typeof window.__lsCleanup === 'function') {
+          try { window.__lsCleanup(); } catch (_) {}
+        }
+        var __tm = new Set(), __iv = new Set(), __rf = new Set(), __ls = [];
+        var setTimeout = function (fn, ms) {
+          var args = Array.prototype.slice.call(arguments, 2);
+          var tid = window.setTimeout(function () {
+            __tm.delete(tid);
+            if (typeof fn === 'function') fn.apply(null, args);
+          }, ms);
+          __tm.add(tid);
+          return tid;
+        };
+        var clearTimeout = function (tid) { __tm.delete(tid); window.clearTimeout(tid); };
+        var setInterval = function (fn, ms) {
+          var args = Array.prototype.slice.call(arguments, 2);
+          var iid = window.setInterval(function () { if (typeof fn === 'function') fn.apply(null, args); }, ms);
+          __iv.add(iid);
+          return iid;
+        };
+        var clearInterval = function (iid) { __iv.delete(iid); window.clearInterval(iid); };
+        var requestAnimationFrame = function (cb) {
+          var rid0 = window.requestAnimationFrame(function (ts) { __rf.delete(rid0); cb(ts); });
+          __rf.add(rid0);
+          return rid0;
+        };
+        var cancelAnimationFrame = function (rid0) { __rf.delete(rid0); window.cancelAnimationFrame(rid0); };
+        function __listen(target, type, fn, opts) {
+          target.addEventListener(type, fn, opts);
+          __ls.push(function () { try { target.removeEventListener(type, fn, opts); } catch (_) {} });
+        }
+        window.__lsCleanup = function () {
+          __tm.forEach(function (x) { window.clearTimeout(x); });
+          __iv.forEach(function (x) { window.clearInterval(x); });
+          __rf.forEach(function (x) { window.cancelAnimationFrame(x); });
+          __ls.forEach(function (f) { f(); });
+          __tm.clear(); __iv.clear(); __rf.clear(); __ls.length = 0;
+          try { var u0 = d.getElementById('macro-recorder-ui'); if (u0) u0.remove(); } catch (_) {}
+          try { if (typeof skillPopupMenu !== 'undefined' && skillPopupMenu && skillPopupMenu.remove) skillPopupMenu.remove(); } catch (_) {}
+        };
+
         var id = 'macro-recorder-ui';
         var old = d.getElementById(id);
         if (old) old.remove();
@@ -447,6 +507,7 @@
               return {
                 enabled: !!raw.enabled,
                 autoNpc: raw.autoNpc !== undefined ? !!raw.autoNpc : true,
+                autoShop: !!raw.autoShop,
                 curX: clampCoordNum(raw.curX, DEFAULT_START_COORD.x),
                 curY: clampCoordNum(raw.curY, DEFAULT_START_COORD.y),
                 msPerUnit: clampMsPerUnit(raw.msPerUnit),
@@ -468,6 +529,7 @@
           return {
             enabled: false,
             autoNpc: true,
+            autoShop: false,
             curX: DEFAULT_START_COORD.x,
             curY: DEFAULT_START_COORD.y,
             msPerUnit: DEFAULT_MS_PER_UNIT,
@@ -567,7 +629,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.4版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.6版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止</button>' +
@@ -593,8 +655,15 @@
                   '<span>啟用村莊自動出戰</span>' +
                 '</label>' +
               '</div>' +
+              '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
+                '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#bae6fd;font-weight:bold;">' +
+                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (87,285)</span>' +
+                '</label>' +
+                '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#fde68a;font-weight:bold;">' +
+                  '<input id="c-ab-shop" type="checkbox"><span>販賣商 (81,285)</span>' +
+                '</label>' +
+              '</div>' +
               '<div style="background:#1f2937;border:1px solid #374151;border-radius:4px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:6px;">' +
-                '<input id="c-ab-npc" type="checkbox" checked style="display:none;">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;background:#111827;border:1px solid #374151;border-radius:4px;padding:4px 6px;">' +
                   '<span style="font-size:11px;color:#cbd5e1;">目前XY:</span>' +
                   '<input id="i-cur-x" type="number" style="width:46px;padding:2px 4px;background:#1f2937;color:#4ade80;border:1px solid #4b5563;border-radius:3px;font-size:11px;text-align:center;">' +
@@ -787,7 +856,15 @@
                 '</label>' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;">' +
                   '<input id="c-ouri" type="checkbox">' +
-                  '<span>自動點「立即進入歐瑞」（進入後按 H 開設定視窗並完全停止）</span>' +
+                  '<span>自動點「立即進入歐瑞」</span>' +
+                '</label>' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;margin-left:18px;">' +
+                  '<input id="c-ouri-h" type="checkbox" checked>' +
+                  '<span>進入後自動按 H（開設定視窗）</span>' +
+                '</label>' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;margin-left:18px;">' +
+                  '<input id="c-ouri-stop" type="checkbox" checked>' +
+                  '<span>進入後完全停止外掛</span>' +
                 '</label>' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#cbd5e1;">' +
                   '<input id="c-giveup-village" type="checkbox">' +
@@ -803,7 +880,6 @@
             '<div style="margin-bottom:6px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-scr" type="checkbox"><span>遊戲畫面停止時自動暫停（較耗效能，預設關閉）</span></label></div>' +
             '<div style="margin-bottom:8px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-skl" type="checkbox" checked><span>點技能/選卡暫停後接續</span></label></div>' +
 
-            '<div><button id="b-full-rst" style="width:100%;padding:6px 8px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:bold;">外掛完全重置</button></div>' +
           '</div>';
         (d.body || d.documentElement).appendChild(ui);
 
@@ -870,7 +946,7 @@
           skillPopupMenu.style.display = 'block';
         }
 
-        d.addEventListener('mousedown', function (evDoc) {
+        __listen(d, 'mousedown', function (evDoc) {
           if (skillPopupMenu.style.display === 'block') {
             if (!skillPopupMenu.contains(evDoc.target) && evDoc.target !== activePopupInput && !(evDoc.target && evDoc.target.classList && evDoc.target.classList.contains('sk-dd-arrow'))) {
               closeSkillPopup();
@@ -913,7 +989,7 @@
             e.preventDefault();
           });
 
-          window.addEventListener('mousemove', function (e) {
+          __listen(window, 'mousemove', function (e) {
             if (!isDragging) return;
             var vw = window.innerWidth || 1280;
             var vh = window.innerHeight || 720;
@@ -924,7 +1000,7 @@
             ui.style.right = 'auto';
           });
 
-          window.addEventListener('mouseup', function () {
+          __listen(window, 'mouseup', function () {
             if (!isDragging) return;
             isDragging = false;
             try {
@@ -941,11 +1017,11 @@
         var hdr = $('m-hdr'), bdy = $('m-bdy'), bCol = $('b-col'), stEl = $('m-st'), eStEl = $('e-st');
         var mSpr = $('m-spr'), spPnl = $('sp-pnl'), spRng = $('sp-rng'), spRl = $('sp-rl'), spKs = $('sp-ks');
         var bRRun = $('b-r-run'), bRStop = $('b-r-stop'), rMoveSt = $('r-move-st');
-        var cClr = $('c-clr'), cFireCave = $('c-fire-cave'), cGiveupVillage = $('c-giveup-village'), cOuri = $('c-ouri');
+        var cClr = $('c-clr'), cFireCave = $('c-fire-cave'), cGiveupVillage = $('c-giveup-village'), cOuri = $('c-ouri'), cOuriH = $('c-ouri-h'), cOuriStop = $('c-ouri-stop');
         var bCal = $('b-cal'), bCalClr = $('b-cal-clr'), calSt = $('cal-st');
         var cScr = $('c-scr'), cSkl = $('c-skl'), bEPly = $('b-e-ply'), bEStp = $('b-e-stp');
         var bPly = $('b-ply'), bStp = $('b-stp'), bRst = $('b-rst');
-        var skPickSt = $('sk-pick-st'), bFullRst = $('b-full-rst'), cAutoSk = $('c-auto-sk');
+        var skPickSt = $('sk-pick-st'), cAutoSk = $('c-auto-sk');
         var bAddSk = $('b-add-sk'), bSkAll = $('b-sk-all'), bSkNone = $('b-sk-none'), skNameRows = $('sk-name-rows');
         var skClassLbl = $('sk-class-lbl');
         var classTabBtns = Array.from(ui.querySelectorAll('.cls-tab-btn'));
@@ -1001,6 +1077,8 @@
 
         cAbEn.checked = abCfg.enabled;
         cAbNpc.checked = abCfg.autoNpc;
+        var cAbShop = $('c-ab-shop');
+        if (cAbShop) cAbShop.checked = !!abCfg.autoShop;
         sAbDiff.value = currentDifficulty;
         sAbMap.value = abCfg.mapName;
         cAb10k.checked = abCfg.opt10k;
@@ -1038,6 +1116,7 @@
           abCfg = {
             enabled: !!cAbEn.checked,
             autoNpc: !!cAbNpc.checked,
+            autoShop: !!(cAbShop && cAbShop.checked),
             curX: curPt.x,
             curY: curPt.y,
             msPerUnit: msUnit,
@@ -1168,7 +1247,7 @@
           });
         }
 
-        [cAbEn, cAbNpc, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cOuri, cClr].forEach(function (el) {
+        [cAbEn, cAbNpc, cAbShop, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cOuri, cClr].forEach(function (el) {
           if (el) {
             el.addEventListener('change', function () {
               if (el === cClr) {
@@ -1295,6 +1374,7 @@
           resetModalFlow();
           clearDepartDelayTimer();
           resetWalkRoutine();
+          resetShopState();
         }
 
         bAbRst.onclick = function () {
@@ -1305,7 +1385,7 @@
           updAbStatus('狀態：已重設待命', '#fbbf24');
         };
 
-        function triggerWalkToWarNpc() {
+        function triggerWalkToWarNpc(withShop) {
           if (walkSeqRunning) {
             stopAutoEnterMovement();
             autoEnterStage = 'idle';
@@ -1316,9 +1396,14 @@
           battleDetectStreak = 0;
           villageConfirmStreak = 0;
           resetAutoEnterState();
+          if (!withShop) shopSkip = true;
           if (isMapSelectModalOpen()) {
             wasModalOpen = true;
             handleMapSelectModalStep(performance.now());
+          } else if (withShop && wantShopRoute()) {
+            handleShopStep(performance.now());
+          } else if (withShop && !wantWarRoute()) {
+            updAbStatus('沒有勾「戰局傳送師」或「販賣商」，不會移動', '#fbbf24');
           } else {
             startWalkToTargetCoord(WAR_NPC_TARGET.x, WAR_NPC_TARGET.y, WAR_NPC_TARGET.name);
           }
@@ -1412,9 +1497,9 @@
           ) {
             return;
           }
-          var tmp = skillEntries[fromIdx];
-          skillEntries[fromIdx] = skillEntries[toIdx];
-          skillEntries[toIdx] = tmp;
+          // 把拖曳的技能抽出來，插入到目標位置；被擠到的技能往下（或上）順延一格
+          var moved = skillEntries.splice(fromIdx, 1)[0];
+          skillEntries.splice(toIdx, 0, moved);
           classSkillStore.classes[activeClass] = skillEntries;
           saveSkillStorage();
           renderSkillEntries();
@@ -1498,7 +1583,7 @@
 
             var dragHandle = d.createElement('span');
             dragHandle.textContent = '⋮⋮';
-            dragHandle.title = '按住拖移與其他技能互換順序';
+            dragHandle.title = '按住拖移，插入到該位置，其他技能順延一格';
             dragHandle.style.cssText = 'cursor:grab;color:#94a3b8;font-size:11px;line-height:1;padding:0 1px;letter-spacing:-1px;';
 
             var chk = d.createElement('input');
@@ -2797,6 +2882,146 @@
           return { done: false, text: '倍率 ' + from + ' → ' + desired + '，連點 ' + steps + ' 次，確認中...' };
         }
 
+        // ===== 難易度：多重策略（相容噩夢／惡夢、下拉選單、卡片式按鈕），並確認有選到 =====
+        var diffClickCount = 0, diffOpenTries = 0, diffNoFind = 0, diffLastEl = null, diffBusyUntil = 0, diffSigBefore = '';
+        var DIFF_ALL = ['普通', '噩夢', '惡夢', '噩梦', '惡梦', '地獄', '地狱'];
+
+        function diffWords(target) {
+          if (target === '噩夢' || target === '惡夢') return ['噩夢', '惡夢', '噩梦', '惡梦'];
+          if (target === '地獄') return ['地獄', '地狱'];
+          return [target || '普通'];
+        }
+
+        function findDiffCandidates(words) {
+          var roots = collectAllSearchableRoots();
+          var out = [];
+          for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+            var nodes = [];
+            try { nodes = Array.from(roots[rIdx].querySelectorAll('button, a, div, span, label, li, p, strong, b, td, [role="button"], [role="radio"], [role="tab"], [role="option"]')); } catch (_) {}
+            for (var i = 0; i < nodes.length; i++) {
+              var el = nodes[i];
+              if (ui && ui.contains(el)) continue;
+              var raw = getElementOwnOrText(el);
+              if (!raw || raw.length > 14) continue;
+              var t = raw.replace(/[\s【】\[\]()（）:：]/g, '');
+              var exact = false, partial = false;
+              for (var w = 0; w < words.length; w++) {
+                var wd = words[w];
+                if (t === wd || t === wd + '難度' || t === '難度' + wd) { exact = true; break; }
+                if (t.indexOf(wd) !== -1 && t.length <= wd.length + 4) {
+                  var other = false;
+                  for (var o = 0; o < DIFF_ALL.length; o++) {
+                    if (words.indexOf(DIFF_ALL[o]) === -1 && t.indexOf(DIFF_ALL[o]) !== -1) { other = true; break; }
+                  }
+                  if (!other) partial = true;
+                }
+              }
+              if (!exact && !partial) continue;
+              if (!isElementVisible(el)) continue;
+              var br = el.getBoundingClientRect();
+              if (br.width < 14 || br.width > 700 || br.height < 10 || br.height > 320) continue;
+              var cx = br.left + br.width / 2, cy = br.top + br.height / 2;
+              var hit = null;
+              try { hit = d.elementFromPoint(cx, cy); } catch (_) {}
+              var top = !hit || el.contains(hit) || hit.contains(el);
+              out.push({ el: el, cx: cx, cy: cy, score: (exact ? 0 : 5000000) + (top ? 0 : 1000000) + br.width * br.height });
+            }
+          }
+          out.sort(function (a, b) { return a.score - b.score; });
+          return out;
+        }
+
+        function diffSelectedLike(el) {
+          var cur = el;
+          for (var i = 0; i < 2 && cur && cur !== d.body; i++, cur = cur.parentElement) {
+            var cls = typeof cur.className === 'string' ? cur.className : '';
+            if (/(^|[\s_-])(active|selected|checked|current|chosen|cur|on|sel)([\s_-]|$)/i.test(cls)) return true;
+            if (cur.getAttribute && (cur.getAttribute('aria-selected') === 'true' || cur.getAttribute('aria-checked') === 'true' || cur.getAttribute('data-selected') === 'true' || cur.getAttribute('data-active') === 'true')) return true;
+          }
+          try { if (el.querySelector('input:checked')) return true; } catch (_) {}
+          return false;
+        }
+
+        function diffVisualSig(el) {
+          var sig = '';
+          var cur = el;
+          for (var i = 0; i < 2 && cur && cur !== d.body; i++, cur = cur.parentElement) {
+            try {
+              var cs = getComputedStyle(cur);
+              sig += (typeof cur.className === 'string' ? cur.className : '') + '|' + cs.backgroundColor + '|' + cs.borderColor + '|' + cs.color + '|' + cs.boxShadow + '|' + cs.opacity + ';';
+            } catch (_) {}
+          }
+          return sig;
+        }
+
+        function diffDesc(el) {
+          var cls = (typeof el.className === 'string' ? el.className : '').trim().split(/\s+/)[0] || '';
+          return el.tagName.toLowerCase() + (cls ? '.' + cls : '');
+        }
+
+        function stepDifficultyOption(target, now) {
+          var words = diffWords(target);
+          if (now < diffBusyUntil) return { done: false, text: '等待難易度【' + target + '】生效...' };
+
+          // 1) 真正的 <select>
+          var roots = collectAllSearchableRoots();
+          for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+            var selects = [];
+            try { selects = Array.from(roots[rIdx].querySelectorAll('select')); } catch (_) {}
+            for (var s1 = 0; s1 < selects.length; s1++) {
+              var sel = selects[s1];
+              if (ui && ui.contains(sel)) continue;
+              for (var o1 = 0; o1 < sel.options.length; o1++) {
+                var optTxt = (sel.options[o1].text || sel.options[o1].value || '').trim();
+                for (var w1 = 0; w1 < words.length; w1++) {
+                  if (optTxt === words[w1] || optTxt.indexOf(words[w1]) !== -1) {
+                    sel.value = sel.options[o1].value;
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    return { done: true, text: '難易度【' + target + '】已選（下拉選單）' };
+                  }
+                }
+              }
+            }
+          }
+
+          // 2) 上一次點擊後確認：元素換掉 / 變成選取狀態 / 樣式有變 都算成功
+          if (diffClickCount > 0 && diffLastEl) {
+            if (!diffLastEl.isConnected || !isElementVisible(diffLastEl)) return { done: true, text: '難易度【' + target + '】已選好（畫面已更新）' };
+            if (diffSelectedLike(diffLastEl) || diffVisualSig(diffLastEl) !== diffSigBefore) {
+              return { done: true, text: '難易度【' + target + '】已選好' };
+            }
+          }
+
+          var cands = findDiffCandidates(words);
+          if (cands.length) {
+            var best = cands[0];
+            if (diffClickCount === 0 && diffSelectedLike(best.el)) {
+              return { done: true, text: '難易度【' + target + '】本來就是選取狀態' };
+            }
+            if (diffClickCount >= 5) {
+              return { done: true, text: '難易度【' + target + '】點了 5 次仍無法確認（' + diffDesc(best.el) + '），繼續下一步' };
+            }
+            diffClickCount += 1;
+            diffLastEl = best.el;
+            diffSigBefore = diffVisualSig(best.el);
+            clickElementRobust(best.el);
+            diffBusyUntil = now + 700;
+            return { done: false, text: '已點難易度【' + target + '】第 ' + diffClickCount + ' 次（找到 ' + cands.length + ' 個，點 ' + diffDesc(best.el) + '），確認中...' };
+          }
+
+          // 3) 找不到目標：可能是下拉選單，先點目前顯示的難易度把選單展開
+          var anyCands = findDiffCandidates(DIFF_ALL);
+          if (anyCands.length && diffOpenTries < 3) {
+            diffOpenTries += 1;
+            clickElementRobust(anyCands[0].el);
+            diffBusyUntil = now + 700;
+            return { done: false, text: '找不到【' + target + '】，先點目前難易度展開選單（第 ' + diffOpenTries + ' 次）...' };
+          }
+          diffNoFind += 1;
+          if (diffNoFind >= 4) return { done: true, text: '找不到難易度【' + target + '】，略過這一步' };
+          return { done: false, text: '找不到難易度【' + target + '】（第 ' + diffNoFind + ' 次）...' };
+        }
+
         var modalDiffApplied = false;
         var modalOpt10kApplied = false;
         var modalOpt100kApplied = false;
@@ -2826,6 +3051,7 @@
           opt100kSnapshot = null;
           lastOptClickAt = 0;
           diffTries = 0;
+          diffClickCount = 0; diffOpenTries = 0; diffNoFind = 0; diffLastEl = null; diffBusyUntil = 0; diffSigBefore = '';
           rateAttempts = 0;
           rateBusyUntil = 0;
           confirmModalEnteredAt = 0;
@@ -3372,6 +3598,7 @@
         }
 
         function handleMapSelectModalStep(now) {
+          if (userHalted) return;
           clearWalkTimersOnly();
 
           if (now - autoEnterStepAt < 350) return;
@@ -3458,13 +3685,12 @@
             autoEnterStage = 'selecting_rate';
 
             if (!modalDiffApplied) {
-              diffTries += 1;
-              var diffOk = selectDifficultyOption(diffTarget);
-              if (diffOk || diffTries >= 3) {
+              var diffRes = stepDifficultyOption(diffTarget, now);
+              updAbStatus('步驟2/4 ' + diffRes.text, diffRes.done ? '#38bdf8' : '#fbbf24');
+              if (diffRes.done) {
                 modalDiffApplied = true;
                 diffAppliedAt = now;
               }
-              updAbStatus('步驟2/4 點難易度【' + diffTarget + '】' + (diffOk ? '完成' : '（第 ' + diffTries + ' 次，找不到）') + '...', diffOk ? '#38bdf8' : '#fbbf24');
               return;
             }
             if (now - diffAppliedAt < delayMs1) return;
@@ -3654,7 +3880,7 @@
           clearWalkTimersOnly();
         }
 
-        function startWalkToTargetCoord(tx, ty, npcLabel) {
+        function startWalkToTargetCoord(tx, ty, npcLabel, onArrive) {
           if (walkSeqRunning) return;
 
           var targetX = typeof tx === 'number' ? tx : WAR_NPC_TARGET.x;
@@ -3667,6 +3893,10 @@
             autoEnterStepAt = performance.now();
             updAbStatus(msg, '#4ade80');
             tapSpaceKeyOnce(function () {
+              if (typeof onArrive === 'function') {
+                onArrive();
+                return;
+              }
               if (isMapSelectModalOpen()) {
                 wasModalOpen = true;
                 resetModalFlow();
@@ -3817,12 +4047,171 @@
           if (rc && (rc.x !== abCfg.curX || rc.y !== abCfg.curY)) setCurCoordUI(rc.x, rc.y);
         }, 1000);
 
+        // ===== 販賣商 (81,285)：走過去 → 空白鍵 → 賣出物品 → 一鍵賣出已勾選 → ESC =====
+        var SHOP_NPC_TARGET = { name: '販賣商', x: 81, y: 285 };
+        var shopStage = 'idle', shopStepAt = 0, shopTries = 0, shopSkip = false, shopArrived = false;
+        var shopSeen = {}, shopSpaceTries = 0, shopRetry = 0, shopEscTries = 0, shopConfirmed = false;
+
+        function resetShopState() {
+          shopStage = 'idle'; shopStepAt = 0; shopTries = 0; shopSkip = false; shopArrived = false;
+          shopSeen = {}; shopSpaceTries = 0; shopRetry = 0; shopEscTries = 0; shopConfirmed = false;
+        }
+        function wantShopRoute() { return !!(cAbShop && cAbShop.checked); }
+        function wantWarRoute() { return !cAbNpc || !!cAbNpc.checked; }
+        function shopRouteBusy() {
+          return shopStage === 'opening' || shopStage === 'shop' || shopStage === 'sold' || shopStage === 'esc';
+        }
+        function shopReady(key, present, delayMs, now) {
+          if (!present) { delete shopSeen[key]; return false; }
+          if (shopSeen[key] === undefined) shopSeen[key] = now;
+          return (now - shopSeen[key]) >= delayMs;
+        }
+        function tapEsc() {
+          foc();
+          sendKOnce({ type: 'keydown', key: 'Escape', code: 'Escape', keyCode: 27 });
+          setTimeout(function () {
+            sendKOnce({ type: 'keyup', key: 'Escape', code: 'Escape', keyCode: 27 });
+          }, 50);
+        }
+
+        function handleShopStep(now) {
+          if (userHalted) return;
+          var delayMs = getClickDelayMs();
+
+          if (shopStage === 'idle') {
+            if (walkSeqRunning) return;
+            shopTries += 1;
+            if (shopTries > 3) {
+              shopSkip = true;
+              updAbStatus('販賣商：多次都走不到 (81,285)，這一輪略過', '#f87171');
+              return;
+            }
+            shopStage = 'walking';
+            shopArrived = false;
+            shopStepAt = now;
+            startWalkToTargetCoord(SHOP_NPC_TARGET.x, SHOP_NPC_TARGET.y, SHOP_NPC_TARGET.name, function () {
+              shopArrived = true;
+              shopStage = 'opening';
+              shopStepAt = performance.now();
+              shopSpaceTries = 0;
+              shopSeen = {};
+            });
+            return;
+          }
+
+          if (shopStage === 'walking') {
+            if (!shopArrived && !walkSeqRunning && now - shopStepAt > 3000) shopStage = 'idle';
+            return;
+          }
+
+          if (shopStage === 'opening') {
+            var sellBtn = findVisibleNodeByExactOrPartialText(['賣出物品'], 8, true);
+            if (shopReady('sell', !!sellBtn, delayMs, now)) {
+              clickElementRobust(sellBtn);
+              shopStage = 'shop';
+              shopStepAt = now;
+              shopSeen = {};
+              updAbStatus('販賣商：已點「賣出物品」，等待商行視窗...', '#38bdf8');
+              return;
+            }
+            if (sellBtn) {
+              updAbStatus('販賣商：看到「賣出物品」，' + Math.max(0, Math.ceil((delayMs - (now - shopSeen.sell)) / 1000)) + ' 秒後點擊...', '#fbbf24');
+              return;
+            }
+            if (now - shopStepAt > 3500) {
+              shopSpaceTries += 1;
+              shopStepAt = now;
+              if (shopSpaceTries > 4) {
+                shopRetry = 99;
+                shopStage = 'esc';
+                shopEscTries = 0;
+                updAbStatus('販賣商：一直沒看到對話視窗，這一輪略過', '#f87171');
+                return;
+              }
+              tapSpaceKeyOnce();
+              updAbStatus('販賣商：還沒看到對話視窗，再按空白鍵（第 ' + shopSpaceTries + ' 次）...', '#fbbf24');
+            }
+            return;
+          }
+
+          if (shopStage === 'shop') {
+            var sellAll = findVisibleNodeByExactOrPartialText(['一鍵賣出已勾選'], 16, false);
+            if (shopReady('sellall', !!sellAll, delayMs, now)) {
+              clickElementRobust(sellAll);
+              shopStage = 'sold';
+              shopStepAt = now;
+              shopConfirmed = false;
+              updAbStatus('販賣商：已點「一鍵賣出已勾選」...', '#38bdf8');
+              return;
+            }
+            if (sellAll) {
+              updAbStatus('販賣商：看到「一鍵賣出已勾選」，' + Math.max(0, Math.ceil((delayMs - (now - shopSeen.sellall)) / 1000)) + ' 秒後點擊...', '#fbbf24');
+              return;
+            }
+            if (now - shopStepAt > 6000) {
+              shopRetry += 1;
+              shopStepAt = now;
+              if (shopRetry >= 3) {
+                shopStage = 'esc';
+                shopEscTries = 0;
+                updAbStatus('販賣商：一直沒看到商行視窗，這一輪略過', '#f87171');
+              } else {
+                shopStage = 'opening';
+                shopSeen = {};
+              }
+            }
+            return;
+          }
+
+          if (shopStage === 'sold') {
+            if (now - shopStepAt < delayMs) return;
+            var confirmBtn = !shopConfirmed ? findVisibleNodeByExactOrPartialText(['確定', '確認'], 6, true) : null;
+            if (confirmBtn) {
+              shopConfirmed = true;
+              clickElementRobust(confirmBtn);
+              shopStepAt = now;
+              updAbStatus('販賣商：點「確定」...', '#38bdf8');
+              return;
+            }
+            shopStage = 'esc';
+            shopStepAt = 0;
+            shopEscTries = 0;
+            return;
+          }
+
+          if (shopStage === 'esc') {
+            if (now - shopStepAt < 900) return;
+            var stillOpen = findVisibleNodeByExactOrPartialText(['一鍵賣出已勾選', '賣出物品', '購買物品'], 16, false);
+            if ((!stillOpen && shopEscTries > 0) || shopEscTries >= 5) {
+              shopStage = 'done';
+              autoEnterStage = 'idle';
+              updAbStatus('販賣商完成' + (wantWarRoute() ? '，接著走戰局傳送師...' : ''), '#4ade80');
+              return;
+            }
+            shopEscTries += 1;
+            shopStepAt = now;
+            tapEsc();
+            updAbStatus('販賣商：按 ESC 回到村莊畫面（第 ' + shopEscTries + ' 次）...', '#38bdf8');
+          }
+        }
+
         function handleVillageWalkStep(now) {
+          if (userHalted) return;
+          // 商店視窗期間：不要被「地圖視窗」判斷干擾
+          if (wantShopRoute() && !shopSkip && shopRouteBusy()) {
+            handleShopStep(now);
+            return;
+          }
           if (isMapSelectModalOpen()) {
             resetWalkRoutine();
             handleMapSelectModalStep(now);
             return;
           }
+          if (wantShopRoute() && !shopSkip && shopStage !== 'done') {
+            handleShopStep(now);
+            return;
+          }
+          if (!wantWarRoute()) return;
           if (!walkSeqRunning && (autoEnterStage === 'idle' || autoEnterStage === 'waiting_modal')) {
             if (autoEnterStage === 'waiting_modal') {
               if (!autoEnterStepAt || (now - autoEnterStepAt >= 2000)) {
@@ -3836,6 +4225,7 @@
         }
 
         function triggerAutoBattleActions() {
+          if (userHalted) return;
           var wantSpr = !!(cAbSpr && cAbSpr.checked);
           var wantE = !!(cAbE && cAbE.checked);
           if (!wantSpr && !wantE) return;
@@ -3930,14 +4320,52 @@
           ouriFlowRunning = false;
         }
 
+        var ouriOpts = { h: true, stop: true };
+        try {
+          var soo = JSON.parse(localStorage.getItem('ls_ouri_opts') || 'null');
+          if (soo) { ouriOpts.h = soo.h !== false; ouriOpts.stop = soo.stop !== false; }
+        } catch (_) {}
+        if (cOuriH) cOuriH.checked = ouriOpts.h;
+        if (cOuriStop) cOuriStop.checked = ouriOpts.stop;
+        [cOuriH, cOuriStop].forEach(function (el) {
+          if (!el) return;
+          el.addEventListener('change', function () {
+            ouriOpts.h = !!cOuriH.checked;
+            ouriOpts.stop = !!cOuriStop.checked;
+            try { localStorage.setItem('ls_ouri_opts', JSON.stringify(ouriOpts)); } catch (_) {}
+          });
+        });
+
         function startOuriHKeyFlow() {
           if (ouriFlowRunning) return;
+          var doH = !!(cOuriH && cOuriH.checked);
+          var doStop = !!(cOuriStop && cOuriStop.checked);
+          if (!doH && !doStop) {
+            // 兩個都沒勾：跟火龍窟一樣，點進去後外掛繼續循環
+            var n0 = performance.now();
+            bannerActive = true;
+            bannerCooldownUntil = n0 + 4500;
+            battleGraceUntil = n0 + 4500;
+            battleAutoTriggered = false;
+            resetAutoEnterState();
+            if (movePlay) stopMove('已點立即進入歐瑞');
+            if (ePlay) stopE();
+            updAbStatus('已點「立即進入歐瑞」，外掛繼續執行', '#38bdf8');
+            return;
+          }
           ouriFlowRunning = true;
-          ouriRResume = !!rMoveRunning;
-          stopCheckedActions(true);             // 完全停止（直到按「開始執行」）
-          if (rMoveRunning) stopRKeyMove();
+          if (doStop) {
+            ouriRResume = !!rMoveRunning;
+            stopCheckedActions(true);             // 完全停止（直到按「開始執行」）
+            if (rMoveRunning) stopRKeyMove();
+          } else {
+            battleAutoTriggered = false;
+            resetAutoEnterState();
+            if (movePlay) stopMove('已點立即進入歐瑞');
+            if (ePlay) stopE();
+          }
           var startAt = performance.now(), lastPress = 0, tries = 0, lastClick = performance.now();
-          updAbStatus('已點「立即進入歐瑞」，準備按 H 開設定視窗...', '#38bdf8');
+          updAbStatus('已點「立即進入歐瑞」' + (doH ? '，準備按 H 開設定視窗...' : '，等待進入地圖...'), '#38bdf8');
           ouriFlowTimer = setInterval(function () {
             var t = performance.now();
             if (t - startAt < 2500) return;
@@ -3951,15 +4379,20 @@
               }
               return;
             }
+            if (!doH) {
+              cancelOuriFlow();
+              updAbStatus(doStop ? '已進入歐瑞，外掛已完全停止；按「開始執行」才會繼續' : '已進入歐瑞', '#34d399');
+              return;
+            }
             if (isSettingsWindowOpen()) {
               cancelOuriFlow();
-              updAbStatus('設定視窗已開啟，外掛已完全停止；按「開始執行」才會繼續', '#34d399');
+              updAbStatus(doStop ? '設定視窗已開啟，外掛已完全停止；按「開始執行」才會繼續' : '設定視窗已開啟，外掛繼續執行', '#34d399');
               return;
             }
             if (t - lastPress < 1500) return;
             if (tries >= 60) {
               cancelOuriFlow();
-              updAbStatus('按了 60 次 H 仍未看到設定視窗，外掛已完全停止', '#f87171');
+              updAbStatus('按了 60 次 H 仍未看到設定視窗' + (doStop ? '，外掛已完全停止' : ''), '#f87171');
               return;
             }
             lastPress = t;
@@ -4000,6 +4433,21 @@
             return false;
           }
           return true;
+        }
+
+        // 火龍窟／歐瑞視窗選「放棄並回到奇岩內城」會再跳第二次驗證：先按一次，2 秒後再按一次
+        function clickGiveUpTwice(el) {
+          var label = getElementOwnOrText(el) || '放棄並回到奇岩內城';
+          clickElementRobust(el);
+          updCalText('已點「' + label + '」，2 秒後再按一次（第二次驗證）');
+          setTimeout(function () {
+            var b = findVisibleNodeByExactOrPartialText(['放棄並回到', '放棄回到', '回到奇岩內城'], 24, false) ||
+                    findVisibleNodeByExactOrPartialText(['確定', '確認'], 6, true);
+            if (b) {
+              clickElementRobust(b);
+              updCalText('已再按一次「' + (getElementOwnOrText(b) || label) + '」');
+            }
+          }, 2000);
         }
 
         function checkAutoBattleEntry() {
@@ -4059,9 +4507,8 @@
             lastDeathClickAt = now;
             bannerActive = true;
             bannerCooldownUntil = now + 4500;
-            var gr = giveupBtn.getBoundingClientRect();
-            simulateRealMouseClick(giveupBtn, gr.left + gr.width / 2, gr.top + gr.height / 2);
-            updCalText('已點「' + (getElementOwnOrText(giveupBtn) || '放棄回到村莊') + '」');
+            clickGiveUpTwice(giveupBtn);
+            lastDeathClickAt = now + 2500;
             stopForSettlement('已點放棄回到村莊，準備下一輪循環');
             return;
           }
@@ -4079,6 +4526,11 @@
               updCalText('已點「' + (getElementOwnOrText(townBtn) || '回到奇岩內城') + '」');
               updAbStatus('死亡已點「回到奇岩內城」，準備下一輪循環...', '#fbbf24');
             }
+            return;
+          }
+
+          if (cAbEn && cAbEn.checked && wantShopRoute() && !shopSkip && shopRouteBusy() && !battleAutoTriggered) {
+            handleShopStep(now);
             return;
           }
 
@@ -4136,7 +4588,7 @@
           var inBattle = getRCircleState() !== null;
           if (cAbEn && cAbEn.checked && !inBattle) {
             // 村莊自動出戰：走往戰局傳送師，出發後會依勾選自動開畫圈 / 按 E
-            if (!walkSeqRunning) triggerWalkToWarNpc();
+            if (!walkSeqRunning) triggerWalkToWarNpc(true);
             return;
           }
           // 已在戰鬥中（或沒勾村莊自動出戰）：直接開始有勾選的畫圈 / 按 E
@@ -4153,6 +4605,10 @@
           resetAutoEnterState();
           if (movePlay) stopMove('移動狀態：已完全停止');
           if (ePlay) stopE();
+          if (!fromOuriFlow && rMoveRunning) {
+            ouriRResume = true;
+            stopRKeyMove();
+          }
           updAbStatus('狀態：已完全停止（勾選未變）', '#fbbf24');
           updRunBarUI();
         }
@@ -4230,8 +4686,13 @@
             if (clearGo && now - lastDeathClickAt > 1500) {
               lastDeathClickAt = now;
               townClickCount++;
-              clickElementRobust(clearTownBtn);
-              updCalText('已點「回到奇岩內城」' + (townClickCount > 1 ? '（第 ' + townClickCount + ' 次重試）' : '') + '，準備下一輪循環...');
+              if ((getElementOwnOrText(clearTownBtn) || '').indexOf('放棄') !== -1) {
+                clickGiveUpTwice(clearTownBtn);
+                lastDeathClickAt = now + 2500;
+              } else {
+                clickElementRobust(clearTownBtn);
+                updCalText('已點「回到奇岩內城」' + (townClickCount > 1 ? '（第 ' + townClickCount + ' 次重試）' : '') + '，準備下一輪循環...');
+              }
               if (townClickCount === 1) {
                 stopForSettlement('已點回到奇岩內城，準備下一輪循環');
               }
@@ -4863,8 +5324,8 @@
             }, 350);
           }
         }
-        window.addEventListener('mousedown', hSkl, true);
-        window.addEventListener('keydown', hSkl, true);
+        __listen(window, 'mousedown', hSkl, true);
+        __listen(window, 'keydown', hSkl, true);
 
         // ===== R 鍵：僅戰鬥中開始按，每 2 秒按一次；開啟時自動停止向外畫圈；畫面有在移動了才停止 =====
         var rMoveRunning = false;
@@ -5160,7 +5621,7 @@
             }
           }
         }
-        window.addEventListener('keydown', hKey, true);
+        __listen(window, 'keydown', hKey, true);
 
         function startMove() {
           if (rMoveRunning) {
@@ -5202,78 +5663,6 @@
           stopMove(reasonMsg || '已自動停止');
           stopMon();
         }
-
-        function fullResetPlugin() {
-          closeSkillPopup();
-          ePlay = false;
-          stopRKeyMove();
-          settleConfirmCount = 0;
-          clearETimer();
-          updEUI();
-
-          rid += 1;
-          rec = false;
-          movePlay = false;
-          pScr = false;
-          pSkl = false;
-          clrT();
-          fRel(false);
-
-          angIdx = 0;
-          ss = 0;
-          bannerActive = false;
-          bannerCooldownUntil = 0;
-          calMode = false;
-          try { localStorage.removeItem(CK); } catch (_) {}
-
-          cAutoSk.checked = true;
-          selectedSkillOrder = [];
-          lastSkillPick = 0;
-          skillCycleIdx = 0;
-          upgradeSeenAt = 0;
-          skillPickBusy = false;
-          pendingSkillConfirm = null;
-          pickBoxes.forEach(function (box) { box.checked = false; });
-          CLASS_NAMES.forEach(function (clsName) {
-            classSkillStore.classes[clsName] = createDefaultRows(clsName);
-          });
-          skillEntries = classSkillStore.classes[activeClass];
-          saveSkillStorage();
-          renderSkillEntries();
-          updSkillPickUI();
-
-          currentMobRate = 1;
-          currentDifficulty = '普通';
-          sAbDiff.value = '普通';
-          refreshRateButtonsUI();
-
-          spRng.value = '2';
-          spRl.textContent = rTxt(2);
-          if (sAbSec) sAbSec.value = '2';
-          spKs.value = 'wasd';
-
-          cClr.checked = true;
-          if (cFireCave) cFireCave.checked = false;
-          if (cOuri) cOuri.checked = false;
-          if (cGiveupVillage) cGiveupVillage.checked = false;
-          cScr.checked = false;
-          cSkl.checked = true;
-
-          if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
-          if (skT) { clearTimeout(skT); skT = null; }
-
-          battleAutoTriggered = false;
-          battleDetectStreak = 0;
-          villageConfirmStreak = 0;
-          updAbStatus();
-
-          mode = 'spiral';
-          updMode();
-          updCalText('已完全重置外掛狀態');
-          stEl.textContent = '移動狀態：畫圈待機（按 F2 開始）';
-        }
-
-        bFullRst.onclick = fullResetPlugin;
 
         bRst.onclick = function () {
           rid += 1; var id0 = rid; clrT(); fRel(true); foc();
