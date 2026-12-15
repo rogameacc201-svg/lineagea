@@ -229,6 +229,8 @@
           <li>修正按「完全停止」後偶爾又自己開始：重複點書籤時，舊的外掛實例會留在背景繼續跑，現在重新注入時會先把舊實例的計時器與監聽全部清除；另外停止後，排隊中的走路、選地圖、販賣商與出戰流程一律不再執行。</li>
           <li>「完全停止」現在也會一併停止 R 鍵，按「開始執行」時，若原本 R 鍵有在跑會自動恢復。</li>
           <li>移除面板最下方紅色的「外掛完全重置」按鈕。</li>
+          <li>戰局傳送師座標改為 (88,285)、販賣商座標改為 (81,284)。</li>
+          <li>修正歐瑞／火龍窟「放棄並回到奇岩內城」：第一次按下後會出現「確定放棄…？再點一次回村」，現在會自動找到並點第二次，沒點到會重試。</li>
         </ul>
       </details>
       <details>
@@ -370,7 +372,7 @@
         var MIN_RATE = 1;
         var MAX_RATE = 10;
 
-        var WAR_NPC_TARGET = { name: '戰局傳送師', x: 87, y: 285 };
+        var WAR_NPC_TARGET = { name: '戰局傳送師', x: 88, y: 285 };
         var DEFAULT_START_COORD = { x: 85, y: 302 };
         var DEFAULT_MS_PER_UNIT = 90;
 
@@ -643,7 +645,7 @@
           '<div id="m-bdy">' +
             '<div style="background:#111827;border:1px solid #f59e0b;border-radius:6px;padding:8px;margin-bottom:8px;">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">' +
-                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師 (87,285)</span>' +
+                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師 (88,285)</span>' +
                 '<div style="display:flex;gap:4px;">' +
                   '<button id="b-ab-go" type="button" style="padding:2px 7px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">戰局傳送師</button>' +
                   '<button id="b-ab-rst" type="button" style="padding:2px 6px;cursor:pointer;background:#475569;color:#fff;border:none;border-radius:4px;font-size:11px;">重設</button>' +
@@ -657,10 +659,10 @@
               '</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#bae6fd;font-weight:bold;">' +
-                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (87,285)</span>' +
+                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (88,285)</span>' +
                 '</label>' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#fde68a;font-weight:bold;">' +
-                  '<input id="c-ab-shop" type="checkbox"><span>販賣商 (81,285)</span>' +
+                  '<input id="c-ab-shop" type="checkbox"><span>販賣商 (81,284)</span>' +
                 '</label>' +
               '</div>' +
               '<div style="background:#1f2937;border:1px solid #374151;border-radius:4px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:6px;">' +
@@ -1219,7 +1221,7 @@
           var calNote = (mCal && mCal.length >= 2) ? ' [選圖已校]' : '';
           var cur = getCurrentCoordFromUI();
           if (!cAbEn.checked) {
-            abSt.textContent = '目前 (' + cur.x + ',' + cur.y + ')→目標 (87,285)' + calNote;
+            abSt.textContent = '目前 (' + cur.x + ',' + cur.y + ')→目標 (88,285)' + calNote;
             abSt.style.color = '#9ca3af';
             return;
           }
@@ -1228,7 +1230,7 @@
             abSt.style.color = '#4ade80';
             return;
           }
-          abSt.textContent = '待命：目前 (' + cur.x + ',' + cur.y + ')→(87,285)→' + sAbMap.value + calNote;
+          abSt.textContent = '待命：目前 (' + cur.x + ',' + cur.y + ')→(88,285)→' + sAbMap.value + calNote;
           abSt.style.color = '#38bdf8';
         }
 
@@ -4047,8 +4049,8 @@
           if (rc && (rc.x !== abCfg.curX || rc.y !== abCfg.curY)) setCurCoordUI(rc.x, rc.y);
         }, 1000);
 
-        // ===== 販賣商 (81,285)：走過去 → 空白鍵 → 賣出物品 → 一鍵賣出已勾選 → ESC =====
-        var SHOP_NPC_TARGET = { name: '販賣商', x: 81, y: 285 };
+        // ===== 販賣商 (81,284)：走過去 → 空白鍵 → 賣出物品 → 一鍵賣出已勾選 → ESC =====
+        var SHOP_NPC_TARGET = { name: '販賣商', x: 81, y: 284 };
         var shopStage = 'idle', shopStepAt = 0, shopTries = 0, shopSkip = false, shopArrived = false;
         var shopSeen = {}, shopSpaceTries = 0, shopRetry = 0, shopEscTries = 0, shopConfirmed = false;
 
@@ -4083,7 +4085,7 @@
             shopTries += 1;
             if (shopTries > 3) {
               shopSkip = true;
-              updAbStatus('販賣商：多次都走不到 (81,285)，這一輪略過', '#f87171');
+              updAbStatus('販賣商：多次都走不到 (81,284)，這一輪略過', '#f87171');
               return;
             }
             shopStage = 'walking';
@@ -4435,19 +4437,38 @@
           return true;
         }
 
-        // 火龍窟／歐瑞視窗選「放棄並回到奇岩內城」會再跳第二次驗證：先按一次，2 秒後再按一次
+        // 火龍窟／歐瑞視窗選「放棄並回到奇岩內城」會再跳第二次驗證：
+        // 第一次按下後，按鈕會變成紅色的「確定放棄歐瑞裂隙？再點一次回村」，要再點那顆才會真的回村
+        function findGiveUpConfirmButton() {
+          return findVisibleNodeByExactOrPartialText(['再點一次回村', '再點一次', '確定放棄', '確定要放棄'], 30, false);
+        }
         function clickGiveUpTwice(el) {
           var label = getElementOwnOrText(el) || '放棄並回到奇岩內城';
           clickElementRobust(el);
-          updCalText('已點「' + label + '」，2 秒後再按一次（第二次驗證）');
-          setTimeout(function () {
-            var b = findVisibleNodeByExactOrPartialText(['放棄並回到', '放棄回到', '回到奇岩內城'], 24, false) ||
-                    findVisibleNodeByExactOrPartialText(['確定', '確認'], 6, true);
-            if (b) {
-              clickElementRobust(b);
-              updCalText('已再按一次「' + (getElementOwnOrText(b) || label) + '」');
+          updCalText('已點「' + label + '」，等待第二次「再點一次回村」按鈕...');
+          var tries = 0, confirmClicks = 0, lastConfirmAt = 0;
+          var poll = function () {
+            tries++;
+            var nowT = performance.now();
+            var cb = findGiveUpConfirmButton();
+            if (cb) {
+              if (nowT - lastConfirmAt >= 1500) {
+                lastConfirmAt = nowT;
+                confirmClicks++;
+                clickElementRobust(cb);
+                updCalText('已點第二次「' + (getElementOwnOrText(cb) || '再點一次回村') + '」（第 ' + confirmClicks + ' 次）');
+              }
+            } else if (confirmClicks === 0) {
+              // 第二次按鈕還沒出現：若第一顆按鈕還在（第一次沒點中），補點一次
+              var first = findGiveUpVillageButton() || findVisibleNodeByExactOrPartialText(['放棄並回到', '放棄回到'], 24, false);
+              if (first && tries > 2) clickElementRobust(first);
+            } else {
+              return; // 已點過第二次且按鈕消失 → 完成
             }
-          }, 2000);
+            if (confirmClicks >= 4 || tries >= 16) return;
+            setTimeout(poll, 700);
+          };
+          setTimeout(poll, 1000);
         }
 
         function checkAutoBattleEntry() {
@@ -5659,7 +5680,7 @@
           resetAutoEnterState();
           clearETimer();
           updEUI();
-          updAbStatus('循環待命：點「戰局傳送師」走往 (87,285)', '#fbbf24');
+          updAbStatus('循環待命：點「戰局傳送師」走往 (88,285)', '#fbbf24');
           stopMove(reasonMsg || '已自動停止');
           stopMon();
         }
