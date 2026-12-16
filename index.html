@@ -229,7 +229,8 @@
           <li>修正按「完全停止」後偶爾又自己開始：重複點書籤時，舊的外掛實例會留在背景繼續跑，現在重新注入時會先把舊實例的計時器與監聽全部清除；另外停止後，排隊中的走路、選地圖、販賣商與出戰流程一律不再執行。</li>
           <li>「完全停止」現在也會一併停止 R 鍵，按「開始執行」時，若原本 R 鍵有在跑會自動恢復。</li>
           <li>移除面板最下方紅色的「外掛完全重置」按鈕。</li>
-          <li>戰局傳送師座標改為 (88,285)、販賣商座標改為 (81,284)。</li>
+          <li>戰局傳送師座標：有勾販賣商站 (88,285)、沒勾站 (87,285)；販賣商 (81,284)。</li>
+          <li>沒真的進戰鬥（難易度視窗還開著／還在村莊）時不畫圈、不按 E；約 8 秒仍沒進戰鬥就放棄，重新走向戰局傳送師。</li>
           <li>修正歐瑞／火龍窟「放棄並回到奇岩內城」：第一次按下後會出現「確定放棄…？再點一次回村」，現在會自動找到並點第二次，沒點到會重試。</li>
         </ul>
       </details>
@@ -372,7 +373,15 @@
         var MIN_RATE = 1;
         var MAX_RATE = 10;
 
-        var WAR_NPC_TARGET = { name: '戰局傳送師', x: 88, y: 285 };
+        // 有勾「販賣商」→ 傳送師站 (88,285)；沒勾 → (87,285)
+        var WAR_NPC_TARGET = {
+          name: '戰局傳送師',
+          get x() {
+            var sh = (typeof ui !== 'undefined' && ui) ? ui.querySelector('#c-ab-shop') : null;
+            return (sh && sh.checked) ? 88 : 87;
+          },
+          y: 285
+        };
         var DEFAULT_START_COORD = { x: 85, y: 302 };
         var DEFAULT_MS_PER_UNIT = 90;
 
@@ -637,15 +646,13 @@
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止</button>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:3px;">' +
-              '<span style="font-size:10px;background:#374151;padding:2px 4px;border-radius:4px;color:#fbbf24;white-space:nowrap;">F2:移動</span>' +
-              '<span style="font-size:10px;background:#374151;padding:2px 4px;border-radius:4px;color:#38bdf8;white-space:nowrap;">F3:E鍵</span>' +
               '<button id="b-col" style="padding:2px 5px;cursor:pointer;background:#4b5563;color:#fff;border:none;border-radius:4px;font-size:10px;white-space:nowrap;flex-shrink:0;">收合</button>' +
             '</div>' +
           '</div>' +
           '<div id="m-bdy">' +
             '<div style="background:#111827;border:1px solid #f59e0b;border-radius:6px;padding:8px;margin-bottom:8px;">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">' +
-                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師 (88,285)</span>' +
+                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師 (有販賣商88,285／沒有87,285)</span>' +
                 '<div style="display:flex;gap:4px;">' +
                   '<button id="b-ab-go" type="button" style="padding:2px 7px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">戰局傳送師</button>' +
                   '<button id="b-ab-rst" type="button" style="padding:2px 6px;cursor:pointer;background:#475569;color:#fff;border:none;border-radius:4px;font-size:11px;">重設</button>' +
@@ -659,7 +666,7 @@
               '</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#bae6fd;font-weight:bold;">' +
-                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (88,285)</span>' +
+                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (有販賣商88,285／沒有87,285)</span>' +
                 '</label>' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#fde68a;font-weight:bold;">' +
                   '<input id="c-ab-shop" type="checkbox"><span>販賣商 (81,284)</span>' +
@@ -784,7 +791,7 @@
             '</div>' +
             '<div style="background:#111827;border:1px solid #374151;border-radius:6px;padding:8px;margin-bottom:8px;">' +
               '<div style="font-weight:bold;color:#4ade80;font-size:12px;margin-bottom:4px;">獨立移動控制（向外畫圈）</div>' +
-              '<div id="m-st" style="margin-bottom:8px;color:#d1d5db;font-size:12px;">移動狀態：畫圈待機（按 F2 開始）</div>' +
+              '<div id="m-st" style="margin-bottom:8px;color:#d1d5db;font-size:12px;">移動狀態：畫圈待機</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
                 '<button id="m-spr" style="flex:1;padding:4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:12px;">向外畫圈</button>' +
               '</div>' +
@@ -844,6 +851,7 @@
                   '<button type="button" data-cls="妖精" class="cls-tab-btn" style="padding:4px 2px;cursor:pointer;background:#1f2937;color:#cbd5e1;border:1px solid #374151;border-radius:4px;font-size:11px;font-weight:bold;">妖精</button>' +
                   '<button type="button" data-cls="法師" class="cls-tab-btn" style="padding:4px 2px;cursor:pointer;background:#1f2937;color:#cbd5e1;border:1px solid #374151;border-radius:4px;font-size:11px;font-weight:bold;">法師</button>' +
                 '</div>' +
+                '<div style="display:flex;gap:4px;margin-bottom:6px;"><button type="button" id="b-sk-export" style="flex:1;padding:3px 6px;cursor:pointer;background:#0f766e;color:#fff;border:none;border-radius:4px;font-size:11px;">匯出技能（四職業）</button><button type="button" id="b-sk-import" style="flex:1;padding:3px 6px;cursor:pointer;background:#b45309;color:#fff;border:none;border-radius:4px;font-size:11px;">匯入技能</button><input id="f-sk-import" type="file" accept=".json" style="display:none;"></div>' +
                 '<div id="sk-name-rows" style="display:flex;flex-direction:column;gap:4px;max-height:195px;overflow-y:auto;padding-right:2px;position:relative;"></div>' +
               '</div>' +
               '<div id="sk-pick-st" style="margin-top:5px;font-size:11px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">等待「請選擇一項強化」出現中</div>' +
@@ -1221,7 +1229,7 @@
           var calNote = (mCal && mCal.length >= 2) ? ' [選圖已校]' : '';
           var cur = getCurrentCoordFromUI();
           if (!cAbEn.checked) {
-            abSt.textContent = '目前 (' + cur.x + ',' + cur.y + ')→目標 (88,285)' + calNote;
+            abSt.textContent = '目前 (' + cur.x + ',' + cur.y + ')→目標 (' + WAR_NPC_TARGET.x + ',' + WAR_NPC_TARGET.y + ')' + calNote;
             abSt.style.color = '#9ca3af';
             return;
           }
@@ -1230,7 +1238,7 @@
             abSt.style.color = '#4ade80';
             return;
           }
-          abSt.textContent = '待命：目前 (' + cur.x + ',' + cur.y + ')→(88,285)→' + sAbMap.value + calNote;
+          abSt.textContent = '待命：目前 (' + cur.x + ',' + cur.y + ')→(' + WAR_NPC_TARGET.x + ',' + WAR_NPC_TARGET.y + ')→' + sAbMap.value + calNote;
           abSt.style.color = '#38bdf8';
         }
 
@@ -1728,6 +1736,49 @@
         renderSkillEntries();
         updSkillPickUI();
 
+      /* 四職業技能匯出／匯入 */
+      var bExp = ui.querySelector('#b-sk-export'), bImp = ui.querySelector('#b-sk-import'), fImp = ui.querySelector('#f-sk-import');
+      function flashBtn(btn, text) {
+        var old = btn.getAttribute('data-label') || btn.textContent;
+        btn.setAttribute('data-label', old);
+        btn.textContent = text;
+        setTimeout(function () { btn.textContent = old; }, 2000);
+      }
+      bExp.onclick = function () {
+        saveSkillStorage();
+        var data = { type: 'lineage-skills', version: 1, classes: {} };
+        CLASS_NAMES.forEach(function (c) {
+          data.classes[c] = (classSkillStore.classes[c] || []).map(function (r) { return { name: r.name, checked: !!r.checked }; });
+        });
+        var url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+        var a = d.createElement('a');
+        a.href = url; a.download = '天堂技能設定.json';
+        d.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      };
+      bImp.onclick = function () { fImp.value = ''; fImp.click(); };
+      fImp.onchange = function () {
+        var file = fImp.files && fImp.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(String(reader.result).replace(/^\uFEFF/, ''));
+            if (!data || data.type !== 'lineage-skills' || !data.classes ||
+                !CLASS_NAMES.every(function (c) { return Array.isArray(data.classes[c]); })) throw new Error('format');
+            CLASS_NAMES.forEach(function (c) {
+              classSkillStore.classes[c] = normalizeRowList(data.classes[c], c);
+            });
+            skillEntries = classSkillStore.classes[activeClass];
+            saveSkillStorage();
+            renderSkillEntries();
+            updSkillPickUI();
+            flashBtn(bImp, '匯入完成');
+          } catch (_) { flashBtn(bImp, '檔案格式不對'); }
+        };
+        reader.readAsText(file);
+      };
+
         var clickDotEl = null;
         var clickDotHideTimer = null;
         function showClickDot(cx, cy) {
@@ -1844,7 +1895,7 @@
           spPnl.style.display = '';
           bPly.disabled = movePlay;
         }
-        mSpr.onclick = function () { stopMove(); mode = 'spiral'; updMode(); stEl.textContent = '移動狀態：畫圈待機（按 F2 開始）'; };
+        mSpr.onclick = function () { stopMove(); mode = 'spiral'; updMode(); stEl.textContent = '移動狀態：畫圈待機'; };
 
         function foc() { var c = d.querySelector('canvas'); if (c && c.focus) c.focus(); }
 
@@ -3288,12 +3339,41 @@
           }
         }
 
+        // 還沒真的進戰鬥時（難易度視窗還開著／還在村莊）不准畫圈、不按 E，避免在村莊原地繞圈被看出是外掛
+        function battleMoveBlockReason() {
+          try {
+            if (isMapSelectModalOpen()) return '難易度/選圖視窗還開著';
+            if (getRCircleState() !== null) return '';   // 看到 R 繞圈圖示 = 已在戰鬥
+            if (readGameCoord()) return '還在村莊（右上角讀到村莊座標）';
+          } catch (_) {}
+          return '';
+        }
+
         function scheduleDepart2sActions() {
           clearDepartDelayTimer();
           departDelayTimer = setTimeout(function () {
             departDelayTimer = null;
             if (isDeathOrSettlementScreen()) return;
-            triggerAutoBattleActions();
+            var tries = 0;
+            var attempt = function () {
+              departDelayTimer = null;
+              if (userHalted || isDeathOrSettlementScreen()) return;
+              var why = battleMoveBlockReason();
+              if (!why) {
+                triggerAutoBattleActions();
+                return;
+              }
+              tries++;
+              if (tries > 16) {
+                // 約 8 秒仍沒進戰鬥：放棄畫圈，回到「走向戰局傳送師」重新開始
+                autoEnterStage = 'idle';
+                updAbStatus('沒有進入戰鬥（' + why + '），不畫圈，重新找戰局傳送師', '#fbbf24');
+                return;
+              }
+              updAbStatus('等待進入戰鬥：' + why + '，先不畫圈', '#fbbf24');
+              departDelayTimer = setTimeout(attempt, 500);
+            };
+            attempt();
           }, 2000);
         }
 
@@ -4439,21 +4519,22 @@
 
         // 火龍窟／歐瑞視窗選「放棄並回到奇岩內城」會再跳第二次驗證：
         // 第一次按下後，按鈕會變成紅色的「確定放棄歐瑞裂隙？再點一次回村」，要再點那顆才會真的回村
-        function findGiveUpConfirmButton() {
-          return findVisibleNodeByExactOrPartialText(['再點一次回村', '再點一次', '確定放棄', '確定要放棄'], 30, false);
+        var lastGiveUpConfirmAt = -99999;
+        function findGiveUpConfirmButton(strict) {
+          return findVisibleNodeByExactOrPartialText(strict ? ['再點一次回村', '再點一次'] : ['再點一次回村', '再點一次', '確定放棄', '確定要放棄'], 30, false);
         }
         function clickGiveUpTwice(el) {
           var label = getElementOwnOrText(el) || '放棄並回到奇岩內城';
           clickElementRobust(el);
           updCalText('已點「' + label + '」，等待第二次「再點一次回村」按鈕...');
-          var tries = 0, confirmClicks = 0, lastConfirmAt = 0;
+          var tries = 0, confirmClicks = 0;
           var poll = function () {
             tries++;
             var nowT = performance.now();
             var cb = findGiveUpConfirmButton();
             if (cb) {
-              if (nowT - lastConfirmAt >= 1500) {
-                lastConfirmAt = nowT;
+              if (nowT - lastGiveUpConfirmAt >= 1500) {
+                lastGiveUpConfirmAt = nowT;
                 confirmClicks++;
                 clickElementRobust(cb);
                 updCalText('已點第二次「' + (getElementOwnOrText(cb) || '再點一次回村') + '」（第 ' + confirmClicks + ' 次）');
@@ -4613,6 +4694,12 @@
             return;
           }
           // 已在戰鬥中（或沒勾村莊自動出戰）：直接開始有勾選的畫圈 / 按 E
+          // 但還在村莊或選圖視窗還開著時，不畫圈
+          var blockWhy = battleMoveBlockReason();
+          if (blockWhy) {
+            updAbStatus('不畫圈：' + blockWhy, '#fbbf24');
+            return;
+          }
           triggerAutoBattleActions();
         }
 
@@ -4700,6 +4787,17 @@
 
           if (cOuri && cOuri.checked && isOuriRiftScreen()) return;
           if (cFireCave && cFireCave.checked && isFireRiftScreen()) return;
+
+          // 第一次「放棄並回到奇岩內城」後出現的「確定放棄…？再點一次回村」：卡住時由主迴圈補點
+          var giveUpConfirmBtn = findGiveUpConfirmButton(true);
+          if (giveUpConfirmBtn) {
+            if (now - lastGiveUpConfirmAt > 1500) {
+              lastGiveUpConfirmAt = now;
+              clickElementRobust(giveUpConfirmBtn);
+              updCalText('已點第二次「' + (getElementOwnOrText(giveUpConfirmBtn) || '再點一次回村') + '」');
+            }
+            return;
+          }
 
           var clearTownBtn = findClearReturnTownButton();
           var clearGo = btnReady('clear', !!clearTownBtn, '回到奇岩內城');
@@ -5618,15 +5716,7 @@
         if (bRStop) bRStop.onclick = function () { stopRKeyMove(); };
 
         function hKey(e) {
-          if (e.key === 'F2' || e.code === 'F2') {
-            e.preventDefault(); e.stopPropagation();
-            if (movePlay) stopMove();
-            else startMove();
-          } else if (e.key === 'F3' || e.code === 'F3') {
-            e.preventDefault(); e.stopPropagation();
-            if (ePlay) stopE();
-            else startE();
-          } else if (e.key === 'r' || e.key === 'R' || e.code === 'KeyR') {
+          if (e.key === 'r' || e.key === 'R' || e.code === 'KeyR') {
             if (!e.isTrusted || rTapping) return;
             var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -5680,7 +5770,7 @@
           resetAutoEnterState();
           clearETimer();
           updEUI();
-          updAbStatus('循環待命：點「戰局傳送師」走往 (88,285)', '#fbbf24');
+          updAbStatus('循環待命：點「戰局傳送師」走往 (' + WAR_NPC_TARGET.x + ',' + WAR_NPC_TARGET.y + ')', '#fbbf24');
           stopMove(reasonMsg || '已自動停止');
           stopMon();
         }
