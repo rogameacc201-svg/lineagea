@@ -2716,15 +2716,42 @@
           }
         }
 
-        function isMapSelectModalOpen() {
-          if (findVisibleNodeByExactOrPartialText(
-            ['選擇出發地圖', '準備好了嗎', '外面很危險', '怪物倍率', '亞丁庇佑', 'Lv.2開局', '魔法娃娃卡冊', '說話之島', '古魯丁'],
-            120,
-            false
-          )) {
-            return true;
+        /* 元素要真的顯示在最上層才算：排除戰鬥中殘留、透明或被遊戲畫面蓋住的舊選圖視窗 */
+      var modalHitText = '';
+      function isReallyOnScreen(el) {
+        if (!isElementVisible(el)) return false;
+        try {
+          for (var p = el; p && p.nodeType === 1; p = p.parentElement) {
+            var cs = window.getComputedStyle(p);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return false;
           }
-          if (getUpgradePromptEl()) return false;
+          var r = el.getBoundingClientRect();
+          var rootNode = el.getRootNode();
+          var hit = (rootNode.elementFromPoint ? rootNode : el.ownerDocument).elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!hit) return false;
+          return hit === el || el.contains(hit) || hit.contains(el) || !!(ui && ui.contains(hit));
+        } catch (_) { return true; }
+      }
+
+      function isMapSelectModalOpen() {
+        var keys = ['選擇出發地圖', '準備好了嗎', '外面很危險', '怪物倍率', '亞丁庇佑', 'Lv.2開局', '魔法娃娃卡冊', '說話之島', '古魯丁'];
+        var roots = collectAllSearchableRoots();
+        modalHitText = '';
+        for (var ri = 0; ri < roots.length; ri++) {
+          var all = [];
+          try { all = roots[ri].querySelectorAll('button, a, span, div, p, label, li, td, h1, h2, h3, h4, strong, select'); } catch (_) {}
+          for (var i = 0; i < all.length; i++) {
+            var el = all[i];
+            if (ui && ui.contains(el)) continue;
+            var txt = getElementOwnOrText(el);
+            if (!txt || txt.length > 120) continue;
+            if (keys.some(function (k) { return txt.indexOf(k) !== -1; }) && isReallyOnScreen(el)) {
+              modalHitText = txt.slice(0, 16);
+              return true;
+            }
+          }
+        }
+        if (getUpgradePromptEl()) return false;
           if (findVisibleNodeByExactOrPartialText(['你倒下了', '本局沒有拾取道具', '重新挑戰', '首領被擊敗', '立即前往', '立即結算', '下一關', '發現火龍窟裂隙', '立即進入火龍窟'], 30, false)) {
             return false;
           }
@@ -3342,7 +3369,7 @@
         // 還沒真的進戰鬥時（難易度視窗還開著／還在村莊）不准畫圈、不按 E，避免在村莊原地繞圈被看出是外掛
         function battleMoveBlockReason() {
           try {
-            if (isMapSelectModalOpen()) return '難易度/選圖視窗還開著';
+            if (isMapSelectModalOpen()) return '難易度/選圖視窗還開著（偵測到：' + (modalHitText || '畫面判斷') + '）';
             if (getRCircleState() !== null) return '';   // 看到 R 繞圈圖示 = 已在戰鬥
             if (readGameCoord()) return '還在村莊（右上角讀到村莊座標）';
           } catch (_) {}
