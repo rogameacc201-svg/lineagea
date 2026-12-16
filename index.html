@@ -1396,6 +1396,7 @@
         };
 
         function triggerWalkToWarNpc(withShop) {
+        inRift = false;
           if (walkSeqRunning) {
             stopAutoEnterMovement();
             autoEnterStage = 'idle';
@@ -3369,7 +3370,8 @@
         // 還沒真的進戰鬥時（難易度視窗還開著／還在村莊）不准畫圈、不按 E，避免在村莊原地繞圈被看出是外掛
         function battleMoveBlockReason() {
           try {
-            if (isMapSelectModalOpen()) return '難易度/選圖視窗還開著（偵測到：' + (modalHitText || '畫面判斷') + '）';
+            if (inRift) return '';
+        if (isMapSelectModalOpen()) return '難易度/選圖視窗還開著（偵測到：' + (modalHitText || '畫面判斷') + '）';
             if (getRCircleState() !== null) return '';   // 看到 R 繞圈圖示 = 已在戰鬥
             if (readGameCoord()) return '還在村莊（右上角讀到村莊座標）';
           } catch (_) {}
@@ -3991,6 +3993,7 @@
 
         function startWalkToTargetCoord(tx, ty, npcLabel, onArrive) {
           if (walkSeqRunning) return;
+          if (inRift) return;
 
           var targetX = typeof tx === 'number' ? tx : WAR_NPC_TARGET.x;
           var targetY = typeof ty === 'number' ? ty : WAR_NPC_TARGET.y;
@@ -4185,6 +4188,7 @@
 
         function handleShopStep(now) {
           if (userHalted) return;
+          if (inRift) return;
           var delayMs = getClickDelayMs();
 
           if (shopStage === 'idle') {
@@ -4306,6 +4310,7 @@
 
         function handleVillageWalkStep(now) {
           if (userHalted) return;
+          if (inRift) return;
           // 商店視窗期間：不要被「地圖視窗」判斷干擾
           if (wantShopRoute() && !shopSkip && shopRouteBusy()) {
             handleShopStep(now);
@@ -4374,6 +4379,52 @@
         // ===== 歐瑞雪原裂隙 =====
         var ouriFlowRunning = false, ouriFlowTimer = null, ouriRResume = false;
 
+      // 在火龍窟／歐瑞裡：不回村莊流程（販賣商、傳送師、選圖），只繼續打
+      var inRift = false, riftStartAt = 0, riftResumed = false, riftWas = {};
+      var riftSettled = false, riftSettledAt = 0, riftVillageStreak = 0;
+      var RIFT_GRACE_MS = 25000;   // 剛進歐瑞／火窟的前 25 秒：不接受「結算／回村／放棄」，也不跑村莊流程
+      function inRiftGrace(now) { return inRift && (now - riftStartAt) < RIFT_GRACE_MS; }
+      function enterRift() {
+        if (inRift && performance.now() - riftStartAt < 8000) return;
+        riftWas = { r: rMoveRunning, move: movePlay, e: ePlay };
+        inRift = true; riftResumed = false; riftSettled = false; riftSettledAt = 0; riftVillageStreak = 0;
+        riftStartAt = performance.now();
+        stopAutoEnterMovement();
+      }
+      function riftTick(now) {
+        if (ouriFlowRunning || now - riftStartAt < 5000) return;
+
+        // 回到村莊（右上角讀得到村莊座標，連續 3 次）才算結束 → 解除，下一輪才重跑販賣／戰局傳送師
+        if (now - riftStartAt > RIFT_GRACE_MS) {
+          var vc = null;
+          try { vc = readGameCoord(); } catch (_) {}
+          riftVillageStreak = vc ? riftVillageStreak + 1 : 0;
+          if (riftVillageStreak >= 3 || (riftSettled && riftSettledAt && now - riftSettledAt > 45000)) {
+            inRift = false; riftResumed = false; riftSettled = false; riftVillageStreak = 0;
+            updAbStatus('已回到村莊，重新開始循環', '#fbbf24');
+            return;
+          }
+        }
+        if (riftSettled) {
+          updAbStatus('歐瑞／火窟已結束，等待回到村莊...', '#fbbf24');
+          return;
+        }
+
+        if (!riftResumed) {
+          riftResumed = true;
+          if (riftWas.r && !rMoveRunning) startRKeyMove();
+          triggerAutoBattleActions();
+          if (!movePlay && !rMoveRunning) { mode = 'spiral'; updMode(); startMove(); }
+          if (riftWas.e && !ePlay) startE();
+        }
+        battleAutoTriggered = true;
+        updAbStatus('火龍窟／歐瑞中：繼續戰鬥，不回村莊', '#34d399');
+      }
+      __listen(d, 'click', function (ev) {
+        if (!ev.isTrusted || (ui && ui.contains(ev.target))) return;
+        if (/立即進入(火龍窟|歐瑞)/.test((ev.target.textContent || '').slice(0, 40))) enterRift();
+      }, true);
+
         function findOuriEnterButton() {
           var roots = collectAllSearchableRoots();
           var best = null, bestLen = 9999;
@@ -4432,7 +4483,8 @@
         var ouriOpts = { h: true, stop: true };
         try {
           var soo = JSON.parse(localStorage.getItem('ls_ouri_opts') || 'null');
-          if (soo) { ouriOpts.h = soo.h !== false; ouriOpts.stop = soo.stop !== false; }
+          if (soo) ouriOpts.h = soo.h !== false;
+        ouriOpts.stop = !!(soo && soo.v === 2 && soo.stop);
         } catch (_) {}
         if (cOuriH) cOuriH.checked = ouriOpts.h;
         if (cOuriStop) cOuriStop.checked = ouriOpts.stop;
@@ -4441,12 +4493,14 @@
           el.addEventListener('change', function () {
             ouriOpts.h = !!cOuriH.checked;
             ouriOpts.stop = !!cOuriStop.checked;
+          ouriOpts.v = 2;
             try { localStorage.setItem('ls_ouri_opts', JSON.stringify(ouriOpts)); } catch (_) {}
           });
         });
 
         function startOuriHKeyFlow() {
           if (ouriFlowRunning) return;
+        enterRift();
           var doH = !!(cOuriH && cOuriH.checked);
           var doStop = !!(cOuriStop && cOuriStop.checked);
           if (!doH && !doStop) {
@@ -4616,7 +4670,8 @@
             bannerActive = true;
             bannerCooldownUntil = now + 4500;
             battleGraceUntil = now + 4500;
-            clickElementRobust(fireBtn);
+            enterRift();
+          clickElementRobust(fireBtn);
             battleAutoTriggered = false;
             resetAutoEnterState();
             if (movePlay) stopMove('已點立即進入火龍窟');
@@ -4632,7 +4687,7 @@
             return;
           }
 
-          if (wantGiveupVillage && giveupBtn && giveGo && !bannerActive && now >= bannerCooldownUntil && (now - lastDeathClickAt > 1200)) {
+          if (wantGiveupVillage && giveupBtn && giveGo && !bannerActive && now >= bannerCooldownUntil && (now - lastDeathClickAt > 1200) && !inRiftGrace(now)) {
             lastDeathClickAt = now;
             bannerActive = true;
             bannerCooldownUntil = now + 4500;
@@ -4642,7 +4697,7 @@
             return;
           }
 
-          if (isDeathScreen()) {
+          if (!inRiftGrace(now) && isDeathScreen()) {
             if (battleAutoTriggered || movePlay || ePlay || mapCardClickedAt > 0 || modalClosedAt > 0) {
               stopForSettlement('偵測到角色倒下，準備回到村莊循環...');
             }
@@ -4658,7 +4713,9 @@
             return;
           }
 
-          if (cAbEn && cAbEn.checked && wantShopRoute() && !shopSkip && shopRouteBusy() && !battleAutoTriggered) {
+          if (inRift) { riftTick(now); return; }
+
+        if (cAbEn && cAbEn.checked && wantShopRoute() && !shopSkip && shopRouteBusy() && !battleAutoTriggered) {
             handleShopStep(now);
             return;
           }
@@ -4714,7 +4771,7 @@
             ouriRResume = false;
             if (!rMoveRunning) startRKeyMove();
           }
-          var inBattle = getRCircleState() !== null;
+          var inBattle = inRift || getRCircleState() !== null;
           if (cAbEn && cAbEn.checked && !inBattle) {
             // 村莊自動出戰：走往戰局傳送師，出發後會依勾選自動開畫圈 / 按 E
             if (!walkSeqRunning) triggerWalkToWarNpc(true);
@@ -4814,6 +4871,7 @@
 
           if (cOuri && cOuri.checked && isOuriRiftScreen()) return;
           if (cFireCave && cFireCave.checked && isFireRiftScreen()) return;
+          if (inRiftGrace(now)) return;
 
           // 第一次「放棄並回到奇岩內城」後出現的「確定放棄…？再點一次回村」：卡住時由主迴圈補點
           var giveUpConfirmBtn = findGiveUpConfirmButton(true);
@@ -5607,6 +5665,7 @@
 
         function isInBattleForRKey() {
           if (isDeathOrSettlementScreen() || isMapSelectModalOpen() || hasUpgradePromptText()) return false;
+        if (inRift) return true;
           if (getRCircleState()) return true;
           var coord = readGameCoord();
           if (coord && isVillageCoord(coord.x, coord.y)) return false;
@@ -5789,6 +5848,12 @@
         }
 
         function stopForSettlement(reasonMsg) {
+        if (inRift) {
+          // 剛進去的保護期內，忽略所有結算／回村訊號（避免誤判）；之後的真結算只收手，等回村座標才重跑
+          if (performance.now() - riftStartAt < RIFT_GRACE_MS) return;
+          riftSettled = true;
+          riftSettledAt = performance.now();
+        }
           ePlay = false;
           rLastTapAt = 0;
           settleConfirmCount = 0;
