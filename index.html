@@ -3115,8 +3115,16 @@
         var diffTries = 0;
         var rateAttempts = 0;
         var rateBusyUntil = 0;
+        var mapScrollDone = false;
+        var mapScrollAt = 0;
+        var mapScrollEl = null;
+        var mapScrollByWheel = false;
 
         function resetModalFlow() {
+          mapScrollDone = false;
+          mapScrollAt = 0;
+          mapScrollEl = null;
+          mapScrollByWheel = false;
           mapSelectSeqStep = 0;
           mapClickedAt = 0;
           mapSelectedVerified = false;
@@ -3616,6 +3624,77 @@
         }
         setInterval(updateMapNumOverlay, 700);
 
+        // 選圖視窗現在要往下捲才看得到 7、8 號地圖：找出視窗內可捲動的容器
+        function findMapModalScroller() {
+          function isScrollable(el) {
+            try {
+              var cs = window.getComputedStyle(el);
+              var oy = cs.overflowY;
+              return (oy === 'auto' || oy === 'scroll' || oy === 'overlay') && el.scrollHeight > el.clientHeight + 8;
+            } catch (_) { return false; }
+          }
+          var anchor = findVisibleNodeByExactOrPartialText(['怪物倍率', '選擇出發地圖', '魔法娃娃卡冊'], 30, false);
+          var el = anchor, depth = 0;
+          while (el && el !== d.documentElement && depth < 25) {
+            if (!(ui && ui.contains(el)) && isScrollable(el)) return el;
+            el = el.parentElement;
+            depth++;
+          }
+          // 備援：整頁中「含有怪物倍率文字」且可捲動的最小容器
+          var best = null, bestArea = Infinity;
+          var all = [];
+          try { all = Array.from(d.querySelectorAll('div, section, main, article')); } catch (_) {}
+          for (var i = 0; i < all.length; i++) {
+            var e = all[i];
+            if (ui && ui.contains(e)) continue;
+            if (!isScrollable(e)) continue;
+            var r = e.getBoundingClientRect();
+            if (r.width < 300 || r.height < 200) continue;
+            var tx = '';
+            try { tx = e.innerText || ''; } catch (_) {}
+            if (tx.indexOf('怪物倍率') === -1) continue;
+            var area = r.width * r.height;
+            if (area < bestArea) { best = e; bestArea = area; }
+          }
+          return best;
+        }
+
+        function wheelAtModalCenter(deltaY) {
+          var cx = Math.round((window.innerWidth || 1280) / 2);
+          var cy = Math.round((window.innerHeight || 720) / 2);
+          var t = null;
+          try { t = d.elementFromPoint(cx, cy); } catch (_) {}
+          t = t || d.body;
+          try {
+            t.dispatchEvent(new WheelEvent('wheel', { deltaY: deltaY, deltaMode: 0, clientX: cx, clientY: cy, bubbles: true, cancelable: true }));
+          } catch (_) {}
+        }
+
+        // 點地圖前：往下捲一次（捲到底）
+        function scrollMapModalDownOnce() {
+          var el = findMapModalScroller();
+          mapScrollEl = el;
+          mapScrollByWheel = false;
+          if (el) {
+            try { el.scrollTop = el.scrollHeight; } catch (_) {}
+            return true;
+          }
+          mapScrollByWheel = true;
+          wheelAtModalCenter(600);
+          return false;
+        }
+
+        // 選好地圖後：捲回最上面，讓難易度／倍率／1萬開局維持原本的位置
+        function scrollMapModalBackToTop() {
+          try {
+            if (mapScrollEl && mapScrollEl.isConnected) {
+              mapScrollEl.scrollTop = 0;
+            } else if (mapScrollByWheel) {
+              wheelAtModalCenter(-600);
+            }
+          } catch (_) {}
+        }
+
         function findMapXuBadgePoint(mapTarget) {
           var spec = MAP_GRID_8[mapTarget] || MAP_GRID_8['說話之島'];
           var layoutPt0 = findMapCardPointByLayout(mapTarget);
@@ -3751,6 +3830,7 @@
                 mapSelectSeqStep = 1;
                 mapClickedAt = now;
                 diffAppliedAt = now;
+                scrollMapModalBackToTop();
                 updAbStatus('步驟1/4 已確認點到【' + mapTarget + '】，延遲后點難易度...', '#4ade80');
                 return;
               }
@@ -3768,9 +3848,19 @@
               mapSelectedVerified = true;
               mapSelectSeqStep = 1;
               mapClickedAt = now;
+              scrollMapModalBackToTop();
               updAbStatus('步驟1/4 已點【' + mapTarget + '】' + mapClickAttempts + ' 次，視為選圖完成，下一步...', '#fbbf24');
               return;
             }
+
+            if (!mapScrollDone) {
+              var scrolledEl = scrollMapModalDownOnce();
+              mapScrollDone = true;
+              mapScrollAt = now;
+              updAbStatus('步驟1/4 先往下捲動選圖視窗（' + (scrolledEl ? '捲動條' : '滑鼠滾輪') + '），再點【' + mapTarget + '】...', '#fbbf24');
+              return;
+            }
+            if (now - mapScrollAt < 600) return;
 
             var ptMap = findMapXuBadgePoint(mapTarget);
             if (ptMap) {
