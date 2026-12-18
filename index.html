@@ -916,8 +916,20 @@
               '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
                 '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#fcd34d;">' +
                   '<input id="c-dragon" type="checkbox" style="margin-top:2px;">' +
-                  '<span>畫面出現「巴拉卡斯／法里昂／安塔瑞斯／林德拜爾蹤跡」時，自動按 H 並完全停止外掛</span>' +
+                  '<span>畫面出現「巴拉卡斯／法利昂／安塔瑞斯／林德拜爾蹤跡」時，自動按 H 並完全停止外掛</span>' +
                 '</label>' +
+              '</div>' +
+              '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
+                '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#fcd34d;">' +
+                  '<input id="c-dragon-snd" type="checkbox">' +
+                  '<span>出現蹤跡時播放音效（約 6 秒，關閉則無音效）</span>' +
+                '</label>' +
+                '<div style="display:flex;gap:5px;align-items:center;margin-top:5px;">' +
+                  '<button id="b-dragon-snd-pick" type="button" style="flex:1;padding:3px 6px;cursor:pointer;background:#4b5563;color:#fff;border:none;border-radius:4px;font-size:11px;">選擇音效檔</button>' +
+                  '<button id="b-dragon-snd-test" type="button" style="padding:3px 8px;cursor:pointer;background:#2563eb;color:#fff;border:none;border-radius:4px;font-size:11px;">試聽</button>' +
+                '</div>' +
+                '<div id="dragon-snd-st" style="margin-top:3px;font-size:10px;color:#9ca3af;">音效：預設提示音（可選自己的音效檔）</div>' +
+                '<input id="f-dragon-snd" type="file" accept="audio/*" style="display:none;">' +
               '</div>' +
               '<div style="display:flex;gap:5px;align-items:center;">' +
                 '<button id="b-cal" style="flex:1;padding:4px 6px;cursor:pointer;background:#4f46e5;color:#fff;border:none;border-radius:4px;font-size:11px;">校準立即前往</button>' +
@@ -4736,8 +4748,8 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
 
         // ===== 龍王蹤跡偵測：畫面出現時自動按 H 並完全停止外掛 =====
         var cDragon = ui.querySelector('#c-dragon');
-        // 巴拉卡斯／法里昂／安塔瑞斯／林德拜爾 + 蹤跡；或類似「XXX蹤跡 (20m)」的字樣
-        var DRAGON_TRACE_RE = /(巴拉卡斯|法里昂|安塔瑞斯|林德拜爾)\s*蹤[跡迹蹟]|蹤[跡迹蹟]\s*[（(]\s*\d+\s*[mM分]/;
+        // 巴拉卡斯／法利昂／安塔瑞斯／林德拜爾 + 蹤跡；或類似「XXX蹤跡 (20m)」的字樣
+        var DRAGON_TRACE_RE = /(巴拉卡斯|法利昂|安塔瑞斯|林德拜爾)\s*蹤[跡迹蹟]|蹤[跡迹蹟]\s*[（(]\s*\d+\s*[mM分]/;
         var dragonFlowRunning = false, dragonFlowTimer = null, dragonLatched = false, dragonAbsent = 0;
 
         try { if (cDragon) cDragon.checked = localStorage.getItem('ls_dragon_trace') === '1'; } catch (_) {}
@@ -4809,8 +4821,141 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
           step();
         }
 
+        // ----- 音效：可選自己的音效檔（存在瀏覽器內），沒選則用預設提示音；最多播放約 6 秒 -----
+        var cDragonSnd = ui.querySelector('#c-dragon-snd');
+        var bDragonSndPick = ui.querySelector('#b-dragon-snd-pick');
+        var bDragonSndTest = ui.querySelector('#b-dragon-snd-test');
+        var dragonSndSt = ui.querySelector('#dragon-snd-st');
+        var fDragonSnd = ui.querySelector('#f-dragon-snd');
+        var DRAGON_SND_MS = 6000;
+        var dragonSndUrl = '';
+        var dragonSndName = '';
+        var dragonAudio = null, dragonAudioStopTm = null, dragonAudioFadeTm = null, dragonAudioFadeIv = null;
+
+        function updDragonSndSt() {
+          if (dragonSndSt) dragonSndSt.textContent = '音效：' + (dragonSndUrl ? ('「' + dragonSndName + '」') : '預設提示音（可選自己的音效檔）');
+        }
+
+        function dragonDbOpen(cb) {
+          try {
+            var rq = indexedDB.open('ls_dragon_db', 1);
+            rq.onupgradeneeded = function () { try { rq.result.createObjectStore('kv'); } catch (_) {} };
+            rq.onsuccess = function () { cb(rq.result); };
+            rq.onerror = function () { cb(null); };
+          } catch (_) { cb(null); }
+        }
+        function dragonDbSet(key, val) {
+          dragonDbOpen(function (db) {
+            if (!db) return;
+            try {
+              var tx = db.transaction('kv', 'readwrite');
+              tx.objectStore('kv').put(val, key);
+              tx.oncomplete = function () { try { db.close(); } catch (_) {} };
+            } catch (_) {}
+          });
+        }
+        function dragonDbGet(key, cb) {
+          dragonDbOpen(function (db) {
+            if (!db) { cb(null); return; }
+            try {
+              var rq = db.transaction('kv', 'readonly').objectStore('kv').get(key);
+              rq.onsuccess = function () { cb(rq.result || null); try { db.close(); } catch (_) {} };
+              rq.onerror = function () { cb(null); try { db.close(); } catch (_) {} };
+            } catch (_) { cb(null); }
+          });
+        }
+
+        function setDragonSndBlob(blob, name) {
+          if (dragonSndUrl) { try { URL.revokeObjectURL(dragonSndUrl); } catch (_) {} }
+          dragonSndUrl = blob ? URL.createObjectURL(blob) : '';
+          dragonSndName = name || '';
+          updDragonSndSt();
+        }
+
+        // 載入上次選的音效檔
+        dragonDbGet('snd', function (rec) {
+          try {
+            if (rec && rec.blob) setDragonSndBlob(rec.blob, rec.name || '自選音效');
+          } catch (_) {}
+        });
+
+        function stopDragonSound() {
+          if (dragonAudioStopTm) clearTimeout(dragonAudioStopTm);
+          if (dragonAudioFadeTm) clearTimeout(dragonAudioFadeTm);
+          if (dragonAudioFadeIv) clearInterval(dragonAudioFadeIv);
+          dragonAudioStopTm = dragonAudioFadeTm = dragonAudioFadeIv = null;
+          if (dragonAudio) { try { dragonAudio.pause(); } catch (_) {} dragonAudio = null; }
+        }
+
+        // 沒選音效檔時的預設提示音（兩個音交替，約 6 秒）
+        function playDefaultAlarm(ms) {
+          try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            var ctx = new AC();
+            var osc = ctx.createOscillator();
+            var g = ctx.createGain();
+            osc.type = 'sine';
+            osc.connect(g);
+            g.connect(ctx.destination);
+            var t0 = ctx.currentTime;
+            var dur = ms / 1000, stepSec = 0.5;
+            for (var i = 0; i * stepSec < dur; i++) {
+              var t = t0 + i * stepSec;
+              osc.frequency.setValueAtTime(i % 2 ? 660 : 880, t);
+              g.gain.setValueAtTime(0.25, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + stepSec * 0.9);
+            }
+            osc.start(t0);
+            osc.stop(t0 + dur);
+            osc.onended = function () { try { ctx.close(); } catch (_) {} };
+          } catch (_) {}
+        }
+
+        function playDragonSound() {
+          stopDragonSound();
+          if (!dragonSndUrl) { playDefaultAlarm(DRAGON_SND_MS); return; }
+          try {
+            var a = new Audio(dragonSndUrl);
+            a.volume = 1;
+            dragonAudio = a;
+            var pr = a.play();
+            if (pr && pr.catch) pr.catch(function () { playDefaultAlarm(DRAGON_SND_MS); });
+            // 約 6 秒後停止（最後半秒淡出）
+            dragonAudioFadeTm = setTimeout(function () {
+              dragonAudioFadeIv = setInterval(function () {
+                if (dragonAudio) dragonAudio.volume = Math.max(0, dragonAudio.volume - 0.2);
+              }, 100);
+            }, DRAGON_SND_MS - 500);
+            dragonAudioStopTm = setTimeout(stopDragonSound, DRAGON_SND_MS);
+          } catch (_) { playDefaultAlarm(DRAGON_SND_MS); }
+        }
+
+        try { if (cDragonSnd) cDragonSnd.checked = localStorage.getItem('ls_dragon_snd') === '1'; } catch (_) {}
+        if (cDragonSnd) {
+          cDragonSnd.addEventListener('change', function () {
+            try { localStorage.setItem('ls_dragon_snd', cDragonSnd.checked ? '1' : '0'); } catch (_) {}
+            if (!cDragonSnd.checked) stopDragonSound();
+            dragonLatched = false;
+            dragonAbsent = 0;
+          });
+        }
+        if (bDragonSndPick && fDragonSnd) bDragonSndPick.onclick = function (e) { e.stopPropagation(); fDragonSnd.click(); };
+        if (fDragonSnd) {
+          fDragonSnd.addEventListener('change', function () {
+            var f = fDragonSnd.files && fDragonSnd.files[0];
+            if (!f) return;
+            setDragonSndBlob(f, f.name);
+            dragonDbSet('snd', { blob: f, name: f.name });
+            fDragonSnd.value = '';
+          });
+        }
+        if (bDragonSndTest) bDragonSndTest.onclick = function (e) { e.stopPropagation(); playDragonSound(); };
+
         setInterval(function () {
-          if (!cDragon || !cDragon.checked) return;
+          var wantH = !!(cDragon && cDragon.checked);
+          var wantSnd = !!(cDragonSnd && cDragonSnd.checked);
+          if (!wantH && !wantSnd) return;
           if (dragonFlowRunning || ouriFlowRunning) return;
           var found = '';
           try { found = findDragonTraceText(); } catch (_) {}
@@ -4818,7 +4963,8 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
             dragonAbsent = 0;
             if (!dragonLatched) {            // 同一個蹤跡只觸發一次；消失約 8 秒後才會再偵測
               dragonLatched = true;
-              startDragonTraceFlow(found);
+              if (wantSnd) playDragonSound();
+              if (wantH) startDragonTraceFlow(found);
             }
           } else if (dragonLatched) {
             dragonAbsent++;
