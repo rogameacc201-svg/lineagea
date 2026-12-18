@@ -913,6 +913,12 @@
                   '<span>自動點「放棄回到村莊」</span>' +
                 '</label>' +
               '</div>' +
+              '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
+                '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#fcd34d;">' +
+                  '<input id="c-dragon" type="checkbox" style="margin-top:2px;">' +
+                  '<span>畫面出現「巴拉卡斯／法里昂／安塔瑞斯／林德拜爾蹤跡」時，自動按 H 並完全停止外掛</span>' +
+                '</label>' +
+              '</div>' +
               '<div style="display:flex;gap:5px;align-items:center;">' +
                 '<button id="b-cal" style="flex:1;padding:4px 6px;cursor:pointer;background:#4f46e5;color:#fff;border:none;border-radius:4px;font-size:11px;">校準立即前往</button>' +
                 '<button id="b-cal-clr" style="padding:4px 8px;cursor:pointer;background:#475569;color:#fff;border:none;border-radius:4px;font-size:11px;">重設</button>' +
@@ -4727,6 +4733,98 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
           };
           setTimeout(poll, 1000);
         }
+
+        // ===== 龍王蹤跡偵測：畫面出現時自動按 H 並完全停止外掛 =====
+        var cDragon = ui.querySelector('#c-dragon');
+        // 巴拉卡斯／法里昂／安塔瑞斯／林德拜爾 + 蹤跡；或類似「XXX蹤跡 (20m)」的字樣
+        var DRAGON_TRACE_RE = /(巴拉卡斯|法里昂|安塔瑞斯|林德拜爾)\s*蹤[跡迹蹟]|蹤[跡迹蹟]\s*[（(]\s*\d+\s*[mM分]/;
+        var dragonFlowRunning = false, dragonFlowTimer = null, dragonLatched = false, dragonAbsent = 0;
+
+        try { if (cDragon) cDragon.checked = localStorage.getItem('ls_dragon_trace') === '1'; } catch (_) {}
+        if (cDragon) {
+          cDragon.addEventListener('change', function () {
+            try { localStorage.setItem('ls_dragon_trace', cDragon.checked ? '1' : '0'); } catch (_) {}
+            dragonLatched = false;
+            dragonAbsent = 0;
+          });
+        }
+
+        function findDragonTraceText() {
+          var roots = collectAllSearchableRoots();
+          for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+            var nodes = [];
+            try { nodes = Array.from(roots[rIdx].querySelectorAll('span, div, p, li, b, strong, label, a, button')); } catch (_) {}
+            for (var i = 0; i < nodes.length; i++) {
+              var el = nodes[i];
+              if (ui && ui.contains(el)) continue;
+              var t = '';
+              try { t = getElementOwnOrText(el); } catch (_) {}
+              if (!t || t.length > 40) continue;
+              if (!DRAGON_TRACE_RE.test(t)) continue;
+              if (!isElementVisible(el)) continue;
+              return t;
+            }
+          }
+          return '';
+        }
+
+        function cancelDragonFlow() {
+          if (dragonFlowTimer) clearInterval(dragonFlowTimer);
+          dragonFlowTimer = null;
+          dragonFlowRunning = false;
+        }
+
+        function startDragonTraceFlow(label) {
+          if (dragonFlowRunning || ouriFlowRunning) return;
+          dragonFlowRunning = true;
+          ouriRResume = !!rMoveRunning;      // 之後按「開始執行」會恢復原本的 R 鍵
+          stopCheckedActions(true);          // 完全停止（直到按「開始執行」）
+          if (rMoveRunning) stopRKeyMove();
+          var lastPress = 0, tries = 0;
+          updAbStatus('偵測到「' + label + '」，外掛已停止，準備按 H...', '#f59e0b');
+
+          function step() {
+            if (!userHalted) {               // 你已按「開始執行」→ 不再按 H
+              cancelDragonFlow();
+              return;
+            }
+            var t = performance.now();
+            if (isSettingsWindowOpen()) {
+              cancelDragonFlow();
+              updAbStatus('偵測到「' + label + '」，已按 H 並完全停止；按「開始執行」才會繼續', '#34d399');
+              return;
+            }
+            if (t - lastPress < 1500) return;
+            if (tries >= 10) {
+              cancelDragonFlow();
+              updAbStatus('偵測到「' + label + '」，按了 10 次 H 仍未看到設定視窗，外掛已完全停止', '#f87171');
+              return;
+            }
+            lastPress = t;
+            tries++;
+            tapKeyH();
+            updAbStatus('偵測到「' + label + '」，已按 H（第 ' + tries + ' 次）...', '#f59e0b');
+          }
+          dragonFlowTimer = setInterval(step, 500);
+          step();
+        }
+
+        setInterval(function () {
+          if (!cDragon || !cDragon.checked) return;
+          if (dragonFlowRunning || ouriFlowRunning) return;
+          var found = '';
+          try { found = findDragonTraceText(); } catch (_) {}
+          if (found) {
+            dragonAbsent = 0;
+            if (!dragonLatched) {            // 同一個蹤跡只觸發一次；消失約 8 秒後才會再偵測
+              dragonLatched = true;
+              startDragonTraceFlow(found);
+            }
+          } else if (dragonLatched) {
+            dragonAbsent++;
+            if (dragonAbsent >= 8) dragonLatched = false;
+          }
+        }, 1000);
 
         function checkAutoBattleEntry() {
           var now = performance.now();
