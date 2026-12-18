@@ -826,7 +826,7 @@
               '<div style="margin-bottom:8px;">' +
                 '<label style="display:flex;align-items:center;gap:6px;background:#1f2937;border:1px solid #374151;border-radius:4px;padding:6px 8px;cursor:pointer;font-size:12px;color:#f3e8ff;">' +
                   '<input id="c-auto-sk" type="checkbox" checked>' +
-                  '<span>啟用自動選卡（找不到指定技能時隨機點 1~4 號，不選第 5 個）</span>' +
+                  '<span>啟用外掛自動選技能（找不到指定技能時隨機點 1~4 號；取消勾選＝交給遊戲內「自動升技能」，外掛完全不插手）</span>' +
                 '</label>' +
               '</div>' +
               '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px;">' +
@@ -2497,15 +2497,15 @@
             return;
           }
 
-          if (anyActive()) {
-            pauseFor('skill');
-          }
-
           if (!isAutoSkillEnabled()) {
-            upgradeSeenAt = 0;
-            pendingSkillConfirm = null;
-            return;
-          }
+upgradeSeenAt = 0;
+pendingSkillConfirm = null;
+if (pSkl) clearPauseFor('skill');
+return;
+}
+if (anyActive()) {
+pauseFor('skill');
+}
           if (skillPickBusy) return;
 
           if (pendingSkillConfirm) {
@@ -3115,16 +3115,8 @@
         var diffTries = 0;
         var rateAttempts = 0;
         var rateBusyUntil = 0;
-        var mapScrollDone = false;
-        var mapScrollAt = 0;
-        var mapScrollEl = null;
-        var mapScrollByWheel = false;
 
         function resetModalFlow() {
-          mapScrollDone = false;
-          mapScrollAt = 0;
-          mapScrollEl = null;
-          mapScrollByWheel = false;
           mapSelectSeqStep = 0;
           mapClickedAt = 0;
           mapSelectedVerified = false;
@@ -3217,8 +3209,9 @@
                 if (!isElementVisible(el)) continue;
                 var txt = getElementOwnOrText(el);
                 if (!txt || txt.length > 75) continue;
-                if (txt.indexOf('Lv.2開局') !== -1 && txt.indexOf('亞丁庇佑') !== -1) continue;
-                if (txt.indexOf(kw) === -1) continue;
+                var txtN = txt.replace(/\s+/g, '');
+if (txtN.indexOf('Lv.2開局') !== -1 && txtN.indexOf('亞丁庇佑') !== -1) continue;
+if (txtN.indexOf(kw.replace(/\s+/g, '')) === -1) continue;
 
                 var lr = el.getBoundingClientRect();
                 var lcx = lr.left + lr.width / 2;
@@ -3228,7 +3221,7 @@
                 var isTopMost = !hit || el.contains(hit) || hit.contains(el);
                 var inForegroundModal = (lr.left > vw * 0.14 && lr.top > vh * 0.30);
                 var score = (inForegroundModal ? 0 : 100000) + (isTopMost ? 0 : 50000) + txt.length;
-                var boxX = Math.max(vw * 0.14, lr.left - 34);
+                var boxX = Math.max(vw * 0.14, lr.left - 34 * Math.max(1, vw / 1280));
                 candidates.push({ el: el, cx: lcx, cy: lcy, boxX: boxX, boxY: lcy, score: score, fromCanvas: false, inputEl: null });
               }
             }
@@ -3350,7 +3343,8 @@
           '海音':       { col: 1, row: 2, xuBadgeRx: 0.86, xuBadgeRy: 0.16 }
         };
 
-        var mapSelectSeqStep = 0;
+        var directMode = false, directFallbackAt = 0;
+var mapSelectSeqStep = 0;
         var mapClickedAt = 0;
         var mapSelectedVerified = false;
         var mapClickAttempts = 0;
@@ -3484,36 +3478,77 @@
         }
 
         function findMapCardsByBadges() {
-          var roots = collectAllSearchableRoots();
-          var badgeRe = /^(需\s*Lv\.?\s*\d+|無等級限制)$/;
-          var cards = [];
-          for (var rIdx = 0; rIdx < roots.length; rIdx++) {
-            var nodes = [];
-            try { nodes = Array.from(roots[rIdx].querySelectorAll('span, div, p, b, strong, em, i, label')); } catch (_) {}
-            for (var i = 0; i < nodes.length; i++) {
-              var el = nodes[i];
-              if (ui && ui.contains(el)) continue;
-              if (!isElementVisible(el)) continue;
-              var txt = getElementOwnOrText(el);
-              if (!txt || txt.length > 16 || !badgeRe.test(txt)) continue;
-              var card = climbToMapCard(el);
-              if (!card || !isElementVisible(card)) continue;
-              if (cards.indexOf(card) === -1) cards.push(card);
-            }
-          }
-          if (cards.length !== 8) return null;
-          var items = cards.map(function (c) { return { el: c, rect: c.getBoundingClientRect() }; });
-          items.sort(function (a, b) { return a.rect.top - b.rect.top; });
-          var rows = [items.slice(0, 3), items.slice(3, 6), items.slice(6, 8)];
-          var out = [];
-          for (var r = 0; r < rows.length; r++) {
-            rows[r].sort(function (a, b) { return a.rect.left - b.rect.left; });
-            out = out.concat(rows[r]);
-          }
-          return out;
-        }
+var roots = collectAllSearchableRoots();
+var badgeRe = /^(需\s*Lv\.?\s*\d+|無等級限制|不限等級|不限等级|Lv\.?\s*\d+\s*以上)$/;
+var cards = [];
+for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+var nodes = [];
+try { nodes = Array.from(roots[rIdx].querySelectorAll('span, div, p, b, strong, em, i, label')); } catch (_) {}
+for (var i = 0; i < nodes.length; i++) {
+var el = nodes[i];
+if (ui && ui.contains(el)) continue;
+if (!isElementVisible(el)) continue;
+var txt = (getElementOwnOrText(el) || '').replace(/\s+/g, ' ').trim();
+if (!txt || txt.length > 16 || !badgeRe.test(txt)) continue;
+var card = climbToMapCard(el);
+if (!card || !isElementVisible(card)) continue;
+if (cards.indexOf(card) === -1) cards.push(card);
+}
+}
+if (cards.length !== 8) return null;
+var items = cards.map(function (c) { return { el: c, rect: c.getBoundingClientRect() }; });
+var cw = items[0].rect.width;
+var lefts = items.map(function (it) { return it.rect.left; }).sort(function (x, y) { return x - y; });
+var cols = 1;
+for (var k = 1; k < lefts.length; k++) if (lefts[k] - lefts[k - 1] > cw * 0.5) cols++;
+items.sort(function (x, y) { return x.rect.top - y.rect.top; });
+var out = [];
+if (cols === 2) {
+// 新版：2 欄 x 4 列，由左到右、由上到下 = 1~8
+for (var rr = 0; rr < 4; rr++) {
+var pair = items.slice(rr * 2, rr * 2 + 2);
+pair.sort(function (x, y) { return x.rect.left - y.rect.left; });
+out = out.concat(pair);
+}
+return out;
+}
+var rows = [items.slice(0, 3), items.slice(3, 6), items.slice(6, 8)];
+for (var r = 0; r < rows.length; r++) {
+rows[r].sort(function (x, y) { return x.rect.left - y.rect.left; });
+out = out.concat(rows[r]);
+}
+return out;
+}
 
-        function findMapCardsByDollAnchor() {
+// 找不到徽章文字時：用視窗位置推算 2 欄 x 4 列（請看畫面上的 1~8 編號是否對準）
+function findMapCardsByTitleGeometry() {
+var vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+var box = null, guess = false;
+var title = findVisibleNodeByExactOrPartialText(['選擇出發地圖'], 20, false);
+if (title) {
+var el = title;
+for (var k = 0; el && el !== d.body && k < 12; el = el.parentElement, k++) {
+var r = el.getBoundingClientRect();
+var ratio = r.height / Math.max(1, r.width);
+if (r.width >= 400 && r.height >= 250 && r.width <= vw * 0.9 && r.height <= vh * 0.95 && ratio > 0.45 && ratio < 0.85) { box = r; break; }
+}
+}
+if (!box) {
+var sc = Math.min(vw / 1280, vh / 606);
+var bw = 675 * sc, bh = 420 * sc;
+box = { left: (vw - bw) / 2, top: (vh - bh) / 2, width: bw, height: bh };
+guess = true;
+}
+var colX = [0.385, 0.680], rowY = [0.155, 0.345, 0.536, 0.726];
+var out = [];
+for (var rw = 0; rw < 4; rw++) for (var cl = 0; cl < 2; cl++) {
+out.push({ el: null, rect: { left: box.left + box.width * colX[cl], top: box.top + box.height * rowY[rw], width: box.width * 0.284, height: box.height * 0.171 } });
+}
+mapGeomGuess = guess;
+return out;
+}
+
+function findMapCardsByDollAnchor() {
           var dollTxt = findVisibleNodeByExactOrPartialText(['魔法娃娃卡冊'], 20, false);
           if (!dollTxt) return null;
           var dollCard = climbToMapCard(dollTxt);
@@ -3530,15 +3565,17 @@
           return out;
         }
 
-        var mapLayoutKind = '';
+        var mapLayoutKind = '', mapGeomGuess = false;
         function getMapCardsLayout() {
-          var l = findMapCardsByDollAnchor();
-          if (l) { mapLayoutKind = '娃娃卡基準'; return l; }
-          l = findMapCardsByBadges();
-          if (l) { mapLayoutKind = '徽章'; return l; }
-          mapLayoutKind = '';
-          return null;
-        }
+var l = findMapCardsByBadges();
+if (l) { mapLayoutKind = '徽章'; return l; }
+l = findMapCardsByTitleGeometry();
+if (l) { mapLayoutKind = mapGeomGuess ? '推算(請確認1~8編號對準)' : '版面推算'; return l; }
+l = findMapCardsByDollAnchor();
+if (l) { mapLayoutKind = '娃娃卡基準'; return l; }
+mapLayoutKind = '';
+return null;
+}
 
         function findMapCardPointByLayout(mapTarget) {
           var idx = MAP_ORDER_8.indexOf(mapTarget);
@@ -3623,77 +3660,6 @@
           } catch (_) {}
         }
         setInterval(updateMapNumOverlay, 700);
-
-        // 選圖視窗現在要往下捲才看得到 7、8 號地圖：找出視窗內可捲動的容器
-        function findMapModalScroller() {
-          function isScrollable(el) {
-            try {
-              var cs = window.getComputedStyle(el);
-              var oy = cs.overflowY;
-              return (oy === 'auto' || oy === 'scroll' || oy === 'overlay') && el.scrollHeight > el.clientHeight + 8;
-            } catch (_) { return false; }
-          }
-          var anchor = findVisibleNodeByExactOrPartialText(['怪物倍率', '選擇出發地圖', '魔法娃娃卡冊'], 30, false);
-          var el = anchor, depth = 0;
-          while (el && el !== d.documentElement && depth < 25) {
-            if (!(ui && ui.contains(el)) && isScrollable(el)) return el;
-            el = el.parentElement;
-            depth++;
-          }
-          // 備援：整頁中「含有怪物倍率文字」且可捲動的最小容器
-          var best = null, bestArea = Infinity;
-          var all = [];
-          try { all = Array.from(d.querySelectorAll('div, section, main, article')); } catch (_) {}
-          for (var i = 0; i < all.length; i++) {
-            var e = all[i];
-            if (ui && ui.contains(e)) continue;
-            if (!isScrollable(e)) continue;
-            var r = e.getBoundingClientRect();
-            if (r.width < 300 || r.height < 200) continue;
-            var tx = '';
-            try { tx = e.innerText || ''; } catch (_) {}
-            if (tx.indexOf('怪物倍率') === -1) continue;
-            var area = r.width * r.height;
-            if (area < bestArea) { best = e; bestArea = area; }
-          }
-          return best;
-        }
-
-        function wheelAtModalCenter(deltaY) {
-          var cx = Math.round((window.innerWidth || 1280) / 2);
-          var cy = Math.round((window.innerHeight || 720) / 2);
-          var t = null;
-          try { t = d.elementFromPoint(cx, cy); } catch (_) {}
-          t = t || d.body;
-          try {
-            t.dispatchEvent(new WheelEvent('wheel', { deltaY: deltaY, deltaMode: 0, clientX: cx, clientY: cy, bubbles: true, cancelable: true }));
-          } catch (_) {}
-        }
-
-        // 點地圖前：往下捲一次（捲到底）
-        function scrollMapModalDownOnce() {
-          var el = findMapModalScroller();
-          mapScrollEl = el;
-          mapScrollByWheel = false;
-          if (el) {
-            try { el.scrollTop = el.scrollHeight; } catch (_) {}
-            return true;
-          }
-          mapScrollByWheel = true;
-          wheelAtModalCenter(600);
-          return false;
-        }
-
-        // 選好地圖後：捲回最上面，讓難易度／倍率／1萬開局維持原本的位置
-        function scrollMapModalBackToTop() {
-          try {
-            if (mapScrollEl && mapScrollEl.isConnected) {
-              mapScrollEl.scrollTop = 0;
-            } else if (mapScrollByWheel) {
-              wheelAtModalCenter(-600);
-            }
-          } catch (_) {}
-        }
 
         function findMapXuBadgePoint(mapTarget) {
           var spec = MAP_GRID_8[mapTarget] || MAP_GRID_8['說話之島'];
@@ -3803,7 +3769,13 @@
           var want10k = !!(cAb10k && cAb10k.checked);
           var want100k = !!(cAb100k && cAb100k.checked);
 
-          var itemDetailCloseBtn = findVisibleNodeByExactOrPartialText(['關閉'], 10, true);
+          if (directFallbackAt && now > directFallbackAt) {
+directFallbackAt = 0;
+var lateBtn = findVisibleNodeByExactOrPartialText(['出發', '開始戰鬥', '進入戰鬥', '出戰'], 12, true);
+if (lateBtn) { clickElementCenterReliable(lateBtn); updAbStatus('點地圖後仍在選圖畫面，已補點「' + (getElementOwnOrText(lateBtn) || '出發') + '」', '#4ade80'); return; }
+}
+
+var itemDetailCloseBtn = findVisibleNodeByExactOrPartialText(['關閉'], 10, true);
           if (itemDetailCloseBtn && findVisibleNodeByExactOrPartialText(['使用間隔', '恢復體力', '恢復魔力'], 30, false)) {
             clickElementCenterReliable(itemDetailCloseBtn);
             updAbStatus('偵測到道具詳情視窗，已點「關閉」...', '#fbbf24');
@@ -3814,8 +3786,9 @@
             autoEnterStage = 'selecting_map';
             var delayMs = getClickDelayMs();
             if (!confirmModalEnteredAt) {
-              confirmModalEnteredAt = now;
-            }
+confirmModalEnteredAt = now;
+directMode = !findVisibleNodeByExactOrPartialText(['出發', '開始戰鬥', '進入戰鬥', '出戰'], 12, true);
+}
             if (mapClickedAt === 0 && (now - confirmModalEnteredAt < delayMs)) {
               updAbStatus('步驟1/4 等待延遲 ' + (delayMs / 1000) + ' 秒後點地圖...', '#fbbf24');
               return;
@@ -3830,7 +3803,6 @@
                 mapSelectSeqStep = 1;
                 mapClickedAt = now;
                 diffAppliedAt = now;
-                scrollMapModalBackToTop();
                 updAbStatus('步驟1/4 已確認點到【' + mapTarget + '】，延遲后點難易度...', '#4ade80');
                 return;
               }
@@ -3848,23 +3820,21 @@
               mapSelectedVerified = true;
               mapSelectSeqStep = 1;
               mapClickedAt = now;
-              scrollMapModalBackToTop();
               updAbStatus('步驟1/4 已點【' + mapTarget + '】' + mapClickAttempts + ' 次，視為選圖完成，下一步...', '#fbbf24');
               return;
             }
 
-            if (!mapScrollDone) {
-              var scrolledEl = scrollMapModalDownOnce();
-              mapScrollDone = true;
-              mapScrollAt = now;
-              updAbStatus('步驟1/4 先往下捲動選圖視窗（' + (scrolledEl ? '捲動條' : '滑鼠滾輪') + '），再點【' + mapTarget + '】...', '#fbbf24');
-              return;
-            }
-            if (now - mapScrollAt < 600) return;
+            if (directMode && mapClickedAt === 0) {
+mapSelectedVerified = true;
+mapSelectSeqStep = 1;
+mapClickedAt = now;
+updAbStatus('新版選圖：先設定難易度/倍率/加成，最後點地圖卡出發...', '#38bdf8');
+return;
+}
 
-            var ptMap = findMapXuBadgePoint(mapTarget);
-            if (ptMap) {
-              mapClickAttempts = 1;
+var ptMap = findMapXuBadgePoint(mapTarget);
+if (ptMap) {
+mapClickAttempts = 1;
               mapSelectedVerified = false;
               mapScreenBeforeClick = captureMapVisualSig(mapTarget);
               mapClickedAt = performance.now();
@@ -3957,7 +3927,16 @@
               return;
             }
 
-            var btnLabel = clickDepartButton();
+            var btnLabel;
+if (directMode) {
+var ptGo = findMapXuBadgePoint(mapTarget);
+if (!ptGo) { updAbStatus('步驟4/4 找不到【' + mapTarget + '】地圖卡，無法出發...', '#fbbf24'); return; }
+clickMapCardAt(ptGo);
+directFallbackAt = now + 2500;
+btnLabel = '地圖卡出發';
+} else {
+btnLabel = clickDepartButton();
+}
             autoEnterStage = 'entering';
             mapCardClickedAt = performance.now();
             mapSelectSeqStep = 0;
@@ -4083,7 +4062,6 @@
 
         function startWalkToTargetCoord(tx, ty, npcLabel, onArrive) {
           if (walkSeqRunning) return;
-          if (inRift) return;
 
           var targetX = typeof tx === 'number' ? tx : WAR_NPC_TARGET.x;
           var targetY = typeof ty === 'number' ? ty : WAR_NPC_TARGET.y;
@@ -4278,7 +4256,6 @@
 
         function handleShopStep(now) {
           if (userHalted) return;
-          if (inRift) return;
           var delayMs = getClickDelayMs();
 
           if (shopStage === 'idle') {
@@ -4400,7 +4377,6 @@
 
         function handleVillageWalkStep(now) {
           if (userHalted) return;
-          if (inRift) return;
           // 商店視窗期間：不要被「地圖視窗」判斷干擾
           if (wantShopRoute() && !shopSkip && shopRouteBusy()) {
             handleShopStep(now);
@@ -4471,35 +4447,14 @@
 
       // 在火龍窟／歐瑞裡：不回村莊流程（販賣商、傳送師、選圖），只繼續打
       var inRift = false, riftStartAt = 0, riftResumed = false, riftWas = {};
-      var riftSettled = false, riftSettledAt = 0, riftVillageStreak = 0;
-      var RIFT_GRACE_MS = 25000;   // 剛進歐瑞／火窟的前 25 秒：不接受「結算／回村／放棄」，也不跑村莊流程
-      function inRiftGrace(now) { return inRift && (now - riftStartAt) < RIFT_GRACE_MS; }
       function enterRift() {
         if (inRift && performance.now() - riftStartAt < 8000) return;
         riftWas = { r: rMoveRunning, move: movePlay, e: ePlay };
-        inRift = true; riftResumed = false; riftSettled = false; riftSettledAt = 0; riftVillageStreak = 0;
-        riftStartAt = performance.now();
+        inRift = true; riftResumed = false; riftStartAt = performance.now();
         stopAutoEnterMovement();
       }
       function riftTick(now) {
         if (ouriFlowRunning || now - riftStartAt < 5000) return;
-
-        // 回到村莊（右上角讀得到村莊座標，連續 3 次）才算結束 → 解除，下一輪才重跑販賣／戰局傳送師
-        if (now - riftStartAt > RIFT_GRACE_MS) {
-          var vc = null;
-          try { vc = readGameCoord(); } catch (_) {}
-          riftVillageStreak = vc ? riftVillageStreak + 1 : 0;
-          if (riftVillageStreak >= 3 || (riftSettled && riftSettledAt && now - riftSettledAt > 45000)) {
-            inRift = false; riftResumed = false; riftSettled = false; riftVillageStreak = 0;
-            updAbStatus('已回到村莊，重新開始循環', '#fbbf24');
-            return;
-          }
-        }
-        if (riftSettled) {
-          updAbStatus('歐瑞／火窟已結束，等待回到村莊...', '#fbbf24');
-          return;
-        }
-
         if (!riftResumed) {
           riftResumed = true;
           if (riftWas.r && !rMoveRunning) startRKeyMove();
@@ -4777,7 +4732,7 @@
             return;
           }
 
-          if (wantGiveupVillage && giveupBtn && giveGo && !bannerActive && now >= bannerCooldownUntil && (now - lastDeathClickAt > 1200) && !inRiftGrace(now)) {
+          if (wantGiveupVillage && giveupBtn && giveGo && !bannerActive && now >= bannerCooldownUntil && (now - lastDeathClickAt > 1200)) {
             lastDeathClickAt = now;
             bannerActive = true;
             bannerCooldownUntil = now + 4500;
@@ -4787,7 +4742,7 @@
             return;
           }
 
-          if (!inRiftGrace(now) && isDeathScreen()) {
+          if (isDeathScreen()) {
             if (battleAutoTriggered || movePlay || ePlay || mapCardClickedAt > 0 || modalClosedAt > 0) {
               stopForSettlement('偵測到角色倒下，準備回到村莊循環...');
             }
@@ -4961,7 +4916,6 @@
 
           if (cOuri && cOuri.checked && isOuriRiftScreen()) return;
           if (cFireCave && cFireCave.checked && isFireRiftScreen()) return;
-          if (inRiftGrace(now)) return;
 
           // 第一次「放棄並回到奇岩內城」後出現的「確定放棄…？再點一次回村」：卡住時由主迴圈補點
           var giveUpConfirmBtn = findGiveUpConfirmButton(true);
@@ -5031,6 +4985,7 @@
         function anyP() { return pScr || pSkl; }
 
         function tapKeyE() {
+eTapCount++;
           sendK({ type: 'keydown', key: 'e', code: 'KeyE', keyCode: 69 });
           sendK({ type: 'keypress', key: 'e', code: 'KeyE', keyCode: 69, charCode: 101 });
           if (eUpTimer) clearTimeout(eUpTimer);
@@ -5058,25 +5013,34 @@
             eStEl.textContent = '畫面停止暫停中';
             eStEl.style.color = '#fbbf24';
           } else {
-            eStEl.textContent = '執行中 (每秒 1 次)';
+            eStEl.textContent = '執行中 (每秒 1 次，已按 ' + eTapCount + ' 次)';
             eStEl.style.color = '#4ade80';
           }
         }
 
-        function syncE() {
-          if (ePlay && !anyP()) {
-            if (!eTimer) {
-              tapKeyE();
-              eTimer = setInterval(function () {
-                if (ePlay && !anyP()) tapKeyE();
-                else clearETimer();
-              }, 1000);
-            }
-          } else {
-            clearETimer();
-          }
-          updEUI();
-        }
+        var ePauseSince = 0, eTapCount = 0;
+function syncE() {
+if (ePlay) {
+if (!eTimer) {
+if (!anyP()) tapKeyE();
+eTimer = setInterval(function () {
+if (!ePlay) { clearETimer(); return; }
+if (!anyP()) {
+ePauseSince = 0;
+tapKeyE();
+} else {
+// 暫停超過 6 秒、但選技能畫面其實早就沒了：強制解除，避免 E 永遠卡住
+if (!ePauseSince) ePauseSince = performance.now();
+else if (performance.now() - ePauseSince > 6000 && pSkl && !hasUpgradePromptText()) { pSkl = false; ePauseSince = 0; }
+}
+updEUI();
+}, 1000);
+}
+} else {
+clearETimer();
+}
+updEUI();
+}
 
         function startE() {
           ePlay = true;
@@ -5462,7 +5426,7 @@
         }
 
         function resumeAllAfterPause() {
-          if (anyP() || hasUpgradePromptText()) return;
+          if (anyP() || (isAutoSkillEnabled() && hasUpgradePromptText())) return;
           if (movePlay) {
             var remToResume = (spActiveDirIdx === circleDirIdx && typeof spPausedRemainingSec === 'number' && spPausedRemainingSec > 0)
               ? spPausedRemainingSec
@@ -5608,12 +5572,12 @@
           var lc = e.type === 'mousedown' && e.button === 0;
           var sk = e.type === 'keydown' && !e.repeat && (/^[1-5]$/.test(e.key) || ['q', 'r', 'f', ' ', 'enter'].indexOf(e.key.toLowerCase()) !== -1);
           if (!lc && !sk) return;
-          if (cSkl.checked || hasUpgradePromptText()) {
+          if (cSkl.checked || (isAutoSkillEnabled() && hasUpgradePromptText())) {
             pauseFor('skill');
             if (skT) clearTimeout(skT);
             skT = setTimeout(function () {
-              if (!hasUpgradePromptText()) {
-                clearPauseFor('skill');
+              if (!(isAutoSkillEnabled() && hasUpgradePromptText())) {
+clearPauseFor('skill');
               }
             }, 350);
           }
@@ -5863,7 +5827,14 @@
             updRMoveUI('偵測到「繞圈」，已按 R ' + rDbg, '#38bdf8');
             return;
           }
-          updRMoveUI('未偵測到繞圈圖示，不按 R ' + rDbg, '#fbbf24');
+          var nowN = performance.now();
+if (isInBattleForRKey() && !isScreenMovingForRKey() && nowN - rLastTapAt > 2000) {
+rLastTapAt = nowN;
+tapKeyR();
+updRMoveUI('找不到繞圈圖示且畫面沒在動，已按 R ' + rDbg, '#38bdf8');
+return;
+}
+updRMoveUI('未偵測到繞圈圖示，不按 R ' + rDbg, '#fbbf24');
         }
 
         function startRKeyMove() {
@@ -5938,12 +5909,7 @@
         }
 
         function stopForSettlement(reasonMsg) {
-        if (inRift) {
-          // 剛進去的保護期內，忽略所有結算／回村訊號（避免誤判）；之後的真結算只收手，等回村座標才重跑
-          if (performance.now() - riftStartAt < RIFT_GRACE_MS) return;
-          riftSettled = true;
-          riftSettledAt = performance.now();
-        }
+        inRift = false;
           ePlay = false;
           rLastTapAt = 0;
           settleConfirmCount = 0;
