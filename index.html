@@ -922,6 +922,7 @@
             '<div style="margin-bottom:6px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-scr" type="checkbox"><span>遊戲畫面停止時自動暫停（較耗效能，預設關閉）</span></label></div>' +
             '<div style="margin-bottom:8px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-skl" type="checkbox" checked><span>點技能/選卡暫停後接續</span></label></div>' +
 
+          '<button id="b-reload" type="button" title="重新整理目前的遊戲頁面（外掛需要重新載入）" style="display:block;width:100%;margin-top:4px;padding:6px 8px;cursor:pointer;background:#374151;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:12px;font-weight:bold;">重新整理遊戲</button>' +
           '</div>';
         (d.body || d.documentElement).appendChild(ui);
 
@@ -4918,6 +4919,21 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
           }
         }
         __listen(window, 'keydown', hRunBarKey, true);
+
+        // 取消 F5 重新整理（含 Ctrl+F5 / Shift+F5），要重新整理請按面板最下面的「重新整理遊戲」
+        function hBlockF5(e) {
+          if (e.key === 'F5' || e.code === 'F5') {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }
+        __listen(window, 'keydown', hBlockF5, true);
+
+        var bReload = ui.querySelector('#b-reload');
+        if (bReload) bReload.onclick = function (e) {
+          if (e) e.stopPropagation();
+          try { window.location.reload(); } catch (_) {}
+        };
 
         function findClearReturnTownButton() {
           var roots = collectAllSearchableRoots();
