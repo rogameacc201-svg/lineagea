@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.6版</title>
+  <title>天堂1.1.9版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.6版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.9版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,32 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.6版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.9版 修正<span class="tag">最新</span></summary>
+        <ul>
+          <li>修正火龍窟／歐瑞事件出現後，外掛又去跑販賣商並按 ESC：現在跑販賣商、走傳送師、選圖、按 ESC 之前，都會先確認「不在戰鬥或事件畫面中」，只要偵測到火龍窟／歐瑞事件、結算、或戰鬥中，就中止村莊流程並在狀態列顯示原因。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.8版 新增</summary>
+        <ul>
+          <li>外掛會把動作（進戰鬥、選技能、R 鍵、結算等）用文字回報給 Game155 程式的「紀錄」頁；單純用書籤時不影響。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.7版 修正</summary>
+        <ul>
+          <li>選圖畫面改版：地圖改為 2 欄 × 4 列（1~8），難易度、倍率、1 萬 Lv.2 開局、10 萬亞丁庇佑重新對應；沒有「出發」鈕時，改為最後點地圖卡出發。</li>
+          <li>「啟用外掛自動選技能」取消勾選後，外掛完全不插手，不會再因強化畫面暫停畫圈或 E 鍵。</li>
+          <li>E 鍵：修正暫停後計時器沒被叫醒而卡住，並顯示已按次數。</li>
+          <li>R 鍵：找不到「繞圈」圖示且畫面沒在動時，每 2 秒補按一次。</li>
+          <li>進入歐瑞、火龍窟後不再回村莊跑販賣商、傳送師，改為繼續戰鬥（原本有 R 鍵就繼續 R 鍵，否則向外畫圈）。</li>
+          <li>修正戰鬥中誤判「選圖視窗還開著」而不畫圈，狀態列會顯示偵測到的文字。</li>
+          <li>新增技能「匯出／匯入」（四個職業）。</li>
+          <li>移除外掛 F2（移動）、F3（E 鍵）快捷鍵。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.6版 修正</summary>
         <ul>
           <li>技能順序拖曳改成「插入」：拖到哪個位置就排在那裡，被擠到的技能順延一格，不再兩個技能直接互換。</li>
           <li>修正按「完全停止」後偶爾又自己開始：重複點書籤時，舊的外掛實例會留在背景繼續跑，現在重新注入時會先把舊實例的計時器與監聽全部清除；另外停止後，排隊中的走路、選地圖、販賣商與出戰流程一律不再執行。</li>
@@ -640,7 +665,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.6版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.9版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止</button>' +
@@ -1203,9 +1228,21 @@
           }
         }
 
-        function updAbStatus(customText, colorHex) {
-          updBattleEntryStatus();
-          if (customText) {
+        var g155Last = {};
+function g155log(src, t) {
+if (!window.__G155 || !t) return; g155Last = g155Last || {};
+var key = String(t).replace(/\d+(\.\d+)?/g, '#');
+var now = Date.now();
+var prev = g155Last[src];
+if (prev && prev.k === key && now - prev.at < 15000) return;
+g155Last[src] = { k: key, at: now };
+console.log('__G155LOG__' + src + '｜' + String(t).slice(0, 120));
+}
+
+function updAbStatus(customText, colorHex) {
+updBattleEntryStatus();
+if (customText) {
+g155log('戰鬥', customText);
             abSt.textContent = customText;
             abSt.style.color = colorHex || '#38bdf8';
             return;
@@ -2419,7 +2456,7 @@
                   triedName: targetName,
                   triedNum: null
                 };
-                skPickSt.textContent = '已找到並點選「' + targetName + '」（2秒未變改隨機）';
+                skPickSt.textContent = '已找到並點選「' + targetName + '」（2秒未變改隨機）'; g155log('技能', skPickSt.textContent);
                 skPickSt.title = '已找到並點選指定技能：' + targetName;
                 skPickSt.style.color = '#4ade80';
                 return;
@@ -2428,7 +2465,7 @@
           }
 
           if (!visibleCards.length) {
-            skPickSt.textContent = '畫面中間未找到有效技能卡，等待中...';
+            skPickSt.textContent = '畫面中間未找到有效技能卡，等待中...'; g155log('技能', skPickSt.textContent);
             skPickSt.style.color = '#fbbf24';
             return;
           }
@@ -2457,7 +2494,7 @@
           }
 
           if (!targetCard || !isSafeSkillPoint(targetCard.cx, targetCard.cy)) {
-            skPickSt.textContent = '技能點不在畫面中間，已跳過';
+            skPickSt.textContent = '技能點不在畫面中間，已跳過'; g155log('技能', skPickSt.textContent);
             skPickSt.style.color = '#fbbf24';
             return;
           }
@@ -2481,7 +2518,7 @@
               : '隨機點選第 ' + labelNum + ' 張卡 (共' + visibleCards.length + '張)';
             skPickSt.style.color = '#38bdf8';
           } else {
-            skPickSt.textContent = '依編號點第 ' + labelNum + ' 張卡（2秒未變改隨機）';
+            skPickSt.textContent = '依編號點第 ' + labelNum + ' 張卡（2秒未變改隨機）'; g155log('技能', skPickSt.textContent);
             skPickSt.style.color = '#c084fc';
           }
         }
@@ -4247,15 +4284,37 @@ btnLabel = clickDepartButton();
           return (now - shopSeen[key]) >= delayMs;
         }
         function tapEsc() {
-          foc();
+if (villageFlowBlocked()) return;
+foc();
           sendKOnce({ type: 'keydown', key: 'Escape', code: 'Escape', keyCode: 27 });
           setTimeout(function () {
             sendKOnce({ type: 'keyup', key: 'Escape', code: 'Escape', keyCode: 27 });
           }, 50);
         }
 
-        function handleShopStep(now) {
-          if (userHalted) return;
+        // 村莊流程（販賣商、傳送師、選圖、ESC）只在「確定不在戰鬥／事件中」才能跑
+function villageFlowBlocked() {
+try {
+if (isMapSelectModalOpen()) return '';
+if (inRift) return '火龍窟／歐瑞中';
+if (isDeathOrSettlementScreen()) return '結算／火龍窟事件畫面';
+if (isOuriRiftScreen && isOuriRiftScreen()) return '歐瑞事件畫面';
+if (isFireRiftScreen && isFireRiftScreen()) return '火龍窟事件畫面';
+if (getRCircleState() !== null && !readGameCoord()) return '戰鬥中（有繞圈圖示、不在村莊座標）';
+} catch (_) {}
+return '';
+}
+function abortVillageFlow(why) {
+if (shopStage !== 'idle' && shopStage !== 'done') shopStage = 'idle';
+walkSeqRunning = false;
+clearWalkTimersOnly();
+updAbStatus('不跑村莊流程（不按 ESC）：' + why, '#fbbf24');
+}
+
+function handleShopStep(now) {
+if (userHalted) return;
+var blockedWhy = villageFlowBlocked();
+if (blockedWhy) { abortVillageFlow(blockedWhy); return; }
           var delayMs = getClickDelayMs();
 
           if (shopStage === 'idle') {
@@ -4376,7 +4435,9 @@ btnLabel = clickDepartButton();
         }
 
         function handleVillageWalkStep(now) {
-          if (userHalted) return;
+if (userHalted) return;
+var blockedWhy2 = villageFlowBlocked();
+if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
           // 商店視窗期間：不要被「地圖視窗」判斷干擾
           if (wantShopRoute() && !shopSkip && shopRouteBusy()) {
             handleShopStep(now);
@@ -4986,6 +5047,7 @@ btnLabel = clickDepartButton();
 
         function tapKeyE() {
 eTapCount++;
+if (eTapCount % 100 === 1) g155log('E鍵', '已按 ' + eTapCount + ' 次');
           sendK({ type: 'keydown', key: 'e', code: 'KeyE', keyCode: 69 });
           sendK({ type: 'keypress', key: 'e', code: 'KeyE', keyCode: 69, charCode: 101 });
           if (eUpTimer) clearTimeout(eUpTimer);
@@ -5765,6 +5827,7 @@ clearPauseFor('skill');
 
         var rEvtLog = [], rLastLogTxt = '';
         function updRMoveUI(txt, color) {
+if (txt) g155log('R鍵', txt);
           if (bRRun) {
             bRRun.disabled = rMoveRunning;
             bRRun.style.background = rMoveRunning ? '#4b5563' : '#059669';
@@ -5909,6 +5972,7 @@ updRMoveUI('未偵測到繞圈圖示，不按 R ' + rDbg, '#fbbf24');
         }
 
         function stopForSettlement(reasonMsg) {
+g155log('結算', reasonMsg || '偵測到結算/死亡畫面，停止動作');
         inRift = false;
           ePlay = false;
           rLastTapAt = 0;
