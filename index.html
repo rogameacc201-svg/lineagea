@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.9版</title>
+  <title>天堂1.1.10版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.9版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.10版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,14 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.9版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.10版 修正<span class="tag">最新</span></summary>
+        <ul>
+          <li>戰局傳送師後的流程改為：難易度 → 怪物倍率 → 1萬／10萬 → 選地圖 → 出發。</li>
+          <li>按下出發（或點地圖卡後選圖視窗已關閉）就視為已出發：10 秒內不再點難易度或地圖，2 秒後開始跑；不會再因為殘留的選圖畫面而擋住開跑。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.9版 修正</summary>
         <ul>
           <li>修正火龍窟／歐瑞事件出現後，外掛又去跑販賣商並按 ESC：現在跑販賣商、走傳送師、選圖、按 ESC 之前，都會先確認「不在戰鬥或事件畫面中」，只要偵測到火龍窟／歐瑞事件、結算、或戰鬥中，就中止村莊流程並在狀態列顯示原因。</li>
         </ul>
@@ -665,7 +672,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.9版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.10版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止</button>' +
@@ -1394,6 +1401,7 @@ g155log('戰鬥', customText);
         }
 
         function resetAutoEnterState() {
+departLockUntil = 0; departedAt = 0; optsDoneAt = 0;
           autoEnterStage = 'idle';
           autoEnterStepAt = 0;
           mapCardClickedAt = 0;
@@ -3381,6 +3389,7 @@ if (txtN.indexOf(kw.replace(/\s+/g, '')) === -1) continue;
         };
 
         var directMode = false, directFallbackAt = 0;
+var departLockUntil = 0, departedAt = 0, optsDoneAt = 0;
 var mapSelectSeqStep = 0;
         var mapClickedAt = 0;
         var mapSelectedVerified = false;
@@ -3410,7 +3419,7 @@ var mapSelectSeqStep = 0;
         function battleMoveBlockReason() {
           try {
             if (inRift) return '';
-        if (isMapSelectModalOpen()) return '難易度/選圖視窗還開著（偵測到：' + (modalHitText || '畫面判斷') + '）';
+        if (!(departedAt && performance.now() - departedAt < 20000) && isMapSelectModalOpen()) return '難易度/選圖視窗還開著（偵測到：' + (modalHitText || '畫面判斷') + '）';
             if (getRCircleState() !== null) return '';   // 看到 R 繞圈圖示 = 已在戰鬥
             if (readGameCoord()) return '還在村莊（右上角讀到村莊座標）';
           } catch (_) {}
@@ -3790,206 +3799,185 @@ return null;
           return false;
         }
 
-        function handleMapSelectModalStep(now) {
-          if (userHalted) return;
-          clearWalkTimersOnly();
-
-          if (now - autoEnterStepAt < 350) return;
-          autoEnterStepAt = now;
-
-          var diffTarget = sAbDiff.value || '普通';
-          var rateNum = clampRate(currentMobRate);
-          var mapTarget = sAbMap.value || '說話之島';
-          if (!MAP_GRID_8[mapTarget]) {
-            mapTarget = '說話之島';
-          }
-          var want10k = !!(cAb10k && cAb10k.checked);
-          var want100k = !!(cAb100k && cAb100k.checked);
-
-          if (directFallbackAt && now > directFallbackAt) {
-directFallbackAt = 0;
-var lateBtn = findVisibleNodeByExactOrPartialText(['出發', '開始戰鬥', '進入戰鬥', '出戰'], 12, true);
-if (lateBtn) { clickElementCenterReliable(lateBtn); updAbStatus('點地圖後仍在選圖畫面，已補點「' + (getElementOwnOrText(lateBtn) || '出發') + '」', '#4ade80'); return; }
+        function finishDepart(btnLabel, mapTarget, rateNum, want10k) {
+autoEnterStage = 'entering';
+mapCardClickedAt = performance.now();
+departedAt = performance.now();
+departLockUntil = departedAt + 10000; // 出發後 10 秒內不再點難易度／地圖
+mapSelectSeqStep = 0;
+mapClickedAt = 0;
+mapSelectedVerified = false;
+mapClickAttempts = 0;
+mapScreenBeforeClick = '';
+confirmModalEnteredAt = 0;
+diffAppliedAt = 0;
+rateAppliedAt = 0;
+opt10kAppliedAt = 0;
+opt100kAppliedAt = 0;
+optsDoneAt = 0;
+scheduleDepart2sActions();
+updAbStatus('已按「' + btnLabel + '」[' + mapTarget + '/' + rateNum + '倍/1萬Lv.2:' + (want10k ? '開' : '關') + ']，不再點選圖，2秒後開始跑...', '#4ade80');
 }
+
+function handleMapSelectModalStep(now) {
+if (userHalted) return;
+clearWalkTimersOnly();
+
+// 已經按過出發：不要再點難易度／地圖
+if (departLockUntil) {
+if (now < departLockUntil) return;
+departLockUntil = 0;
+}
+if (battleAutoTriggered) return;
+
+if (now - autoEnterStepAt < 350) return;
+autoEnterStepAt = now;
+
+var diffTarget = sAbDiff.value || '普通';
+var rateNum = clampRate(currentMobRate);
+var mapTarget = sAbMap.value || '說話之島';
+if (!MAP_GRID_8[mapTarget]) {
+mapTarget = '說話之島';
+}
+var want10k = !!(cAb10k && cAb10k.checked);
+var want100k = !!(cAb100k && cAb100k.checked);
 
 var itemDetailCloseBtn = findVisibleNodeByExactOrPartialText(['關閉'], 10, true);
-          if (itemDetailCloseBtn && findVisibleNodeByExactOrPartialText(['使用間隔', '恢復體力', '恢復魔力'], 30, false)) {
-            clickElementCenterReliable(itemDetailCloseBtn);
-            updAbStatus('偵測到道具詳情視窗，已點「關閉」...', '#fbbf24');
-            return;
-          }
-
-          if (mapSelectSeqStep === 0) {
-            autoEnterStage = 'selecting_map';
-            var delayMs = getClickDelayMs();
-            if (!confirmModalEnteredAt) {
-confirmModalEnteredAt = now;
-directMode = !findVisibleNodeByExactOrPartialText(['出發', '開始戰鬥', '進入戰鬥', '出戰'], 12, true);
-}
-            if (mapClickedAt === 0 && (now - confirmModalEnteredAt < delayMs)) {
-              updAbStatus('步驟1/4 等待延遲 ' + (delayMs / 1000) + ' 秒後點地圖...', '#fbbf24');
-              return;
-            }
-            if (mapClickedAt > 0 && !mapSelectedVerified) {
-              if (now - mapClickedAt < 450) {
-                updAbStatus('步驟1/4 已點【' + mapTarget + '】「需」字徽章，確認中...', '#fbbf24');
-                return;
-              }
-              if (isMapClickConfirmed(mapTarget, mapScreenBeforeClick)) {
-                mapSelectedVerified = true;
-                mapSelectSeqStep = 1;
-                mapClickedAt = now;
-                diffAppliedAt = now;
-                updAbStatus('步驟1/4 已確認點到【' + mapTarget + '】，延遲后點難易度...', '#4ade80');
-                return;
-              }
-              if (mapClickAttempts < 3) {
-                var ptRetry = findMapXuBadgePoint(mapTarget);
-                if (ptRetry) {
-                  mapClickAttempts += 1;
-                  mapScreenBeforeClick = captureMapVisualSig(mapTarget);
-                  mapClickedAt = performance.now();
-                  clickMapCardAt(ptRetry);
-                  updAbStatus('步驟1/4 重點【' + mapTarget + '】「需」字第 ' + mapClickAttempts + ' 次...', '#fbbf24');
-                  return;
-                }
-              }
-              mapSelectedVerified = true;
-              mapSelectSeqStep = 1;
-              mapClickedAt = now;
-              updAbStatus('步驟1/4 已點【' + mapTarget + '】' + mapClickAttempts + ' 次，視為選圖完成，下一步...', '#fbbf24');
-              return;
-            }
-
-            if (directMode && mapClickedAt === 0) {
-mapSelectedVerified = true;
-mapSelectSeqStep = 1;
-mapClickedAt = now;
-updAbStatus('新版選圖：先設定難易度/倍率/加成，最後點地圖卡出發...', '#38bdf8');
+if (itemDetailCloseBtn && findVisibleNodeByExactOrPartialText(['使用間隔', '恢復體力', '恢復魔力'], 30, false)) {
+clickElementCenterReliable(itemDetailCloseBtn);
+updAbStatus('偵測到道具詳情視窗，已點「關閉」...', '#fbbf24');
 return;
 }
 
-var ptMap = findMapXuBadgePoint(mapTarget);
-if (ptMap) {
-mapClickAttempts = 1;
-              mapSelectedVerified = false;
-              mapScreenBeforeClick = captureMapVisualSig(mapTarget);
-              mapClickedAt = performance.now();
-              clickMapCardAt(ptMap);
-              updAbStatus('步驟1/4 點【' + (ptMap.num ? ptMap.num + '.' : '') + mapTarget + '】(' + (mapLayoutKind || '文字') + '定位)，確認中...', '#38bdf8');
-              return;
-            }
-            updAbStatus('步驟1/4 找不到【' + mapTarget + '】地圖卡（請看遊戲畫面是否出現 1~8 編號）...', '#fbbf24');
-            return;
-          }
+var delay = getClickDelayMs();
+if (!confirmModalEnteredAt) confirmModalEnteredAt = now;
 
-          if (mapSelectSeqStep === 1) {
-            if (!mapSelectedVerified) {
-              mapSelectSeqStep = 0;
-              return;
-            }
-            var delayMs1 = getClickDelayMs();
-            if (now - mapClickedAt < delayMs1) return;
-            autoEnterStage = 'selecting_rate';
-
-            if (!modalDiffApplied) {
-              var diffRes = stepDifficultyOption(diffTarget, now);
-              updAbStatus('步驟2/4 ' + diffRes.text, diffRes.done ? '#38bdf8' : '#fbbf24');
-              if (diffRes.done) {
-                modalDiffApplied = true;
-                diffAppliedAt = now;
-              }
-              return;
-            }
-            if (now - diffAppliedAt < delayMs1) return;
-
-            var rateRes = stepMonsterRateOption(rateNum, now);
-            if (!rateRes.done) {
-              updAbStatus('步驟2/4 ' + rateRes.text, '#fbbf24');
-              return;
-            }
-            modalRateApplied = true;
-            rateAppliedAt = now;
-            mapSelectSeqStep = 2;
-            updAbStatus('步驟2/4 ' + rateRes.text + '，下一步勾 1萬 Lv.2...', '#38bdf8');
-            return;
-          }
-
-          if (mapSelectSeqStep === 2) {
-            if (!modalRateApplied) {
-              mapSelectSeqStep = 1;
-              return;
-            }
-            var delayMs2 = getClickDelayMs();
-            if (now - rateAppliedAt < delayMs2) return;
-            autoEnterStage = 'selecting_lv2';
-
-            if (want10k && !modalOpt10kApplied) {
-              var res10k = stepOptionCheckboxUntilChecked(['1萬 Lv.2開局', 'Lv.2開局', '1萬'], true, '10k', now);
-              opt10kAppliedAt = now;
-              updAbStatus('步驟3/4 ' + res10k.statusText, res10k.done ? '#4ade80' : '#fbbf24');
-              if (!res10k.done) return;
-            } else if (!want10k) {
-              modalOpt10kApplied = true;
-              opt10kAppliedAt = 0;
-            }
-
-            if (want100k && !modalOpt100kApplied) {
-              var res100k = stepOptionCheckboxUntilChecked(['亞丁庇佑', '10萬'], false, '100k', now);
-              opt100kAppliedAt = now;
-              updAbStatus('步驟3/4 ' + res100k.statusText, res100k.done ? '#4ade80' : '#fbbf24');
-              if (!res100k.done) return;
-            } else if (!want100k) {
-              modalOpt100kApplied = true;
-              opt100kAppliedAt = 0;
-            }
-
-            mapSelectSeqStep = 3;
-            updAbStatus('步驟3/4 1萬Lv.2等級設定完成，準備點「出發」...', '#4ade80');
-            return;
-          }
-
-          if (mapSelectSeqStep === 3) {
-            if (!mapSelectedVerified || !modalRateApplied || !modalOpt10kApplied) {
-              mapSelectSeqStep = 0;
-              return;
-            }
-            var delayMs3 = getClickDelayMs();
-            var prevAt = Math.max(opt100kAppliedAt || 0, opt10kAppliedAt || 0, rateAppliedAt || 0, mapClickedAt || 0);
-            if (now - prevAt < delayMs3) return;
-            var confirmOkNode = findVisibleNodeByExactOrPartialText(['確定'], 10, true);
-            if (confirmOkNode) {
-              clickElementCenterReliable(confirmOkNode);
-              updAbStatus('步驟4/4 點選「確定」...', '#38bdf8');
-              return;
-            }
-
-            var btnLabel;
-if (directMode) {
-var ptGo = findMapXuBadgePoint(mapTarget);
-if (!ptGo) { updAbStatus('步驟4/4 找不到【' + mapTarget + '】地圖卡，無法出發...', '#fbbf24'); return; }
-clickMapCardAt(ptGo);
-directFallbackAt = now + 2500;
-btnLabel = '地圖卡出發';
-} else {
-btnLabel = clickDepartButton();
+// 步驟1：難易度
+if (mapSelectSeqStep === 0) {
+autoEnterStage = 'selecting_diff';
+if (now - confirmModalEnteredAt < delay) {
+updAbStatus('步驟1/5 等待延遲 ' + (delay / 1000) + ' 秒後選難易度...', '#fbbf24');
+return;
 }
-            autoEnterStage = 'entering';
-            mapCardClickedAt = performance.now();
-            mapSelectSeqStep = 0;
-            mapClickedAt = 0;
-            mapSelectedVerified = false;
-            mapClickAttempts = 0;
-            mapScreenBeforeClick = '';
-            confirmModalEnteredAt = 0;
-            diffAppliedAt = 0;
-            rateAppliedAt = 0;
-            opt10kAppliedAt = 0;
-            opt100kAppliedAt = 0;
-            scheduleDepart2sActions();
-            updAbStatus('步驟4/4 已點「' + btnLabel + '」[' + mapTarget + '/' + rateNum + '倍/1萬Lv.2:' + (want10k ? '開' : '關') + ']，2秒後進戰鬥...', '#4ade80');
-          }
-        }
+if (!modalDiffApplied) {
+var diffRes = stepDifficultyOption(diffTarget, now);
+updAbStatus('步驟1/5 ' + diffRes.text, diffRes.done ? '#38bdf8' : '#fbbf24');
+if (!diffRes.done) return;
+modalDiffApplied = true;
+}
+diffAppliedAt = now;
+mapSelectSeqStep = 1;
+return;
+}
+
+// 步驟2：怪物倍率
+if (mapSelectSeqStep === 1) {
+if (now - diffAppliedAt < delay) return;
+autoEnterStage = 'selecting_rate';
+var rateRes = stepMonsterRateOption(rateNum, now);
+if (!rateRes.done) {
+updAbStatus('步驟2/5 ' + rateRes.text, '#fbbf24');
+return;
+}
+modalRateApplied = true;
+rateAppliedAt = now;
+mapSelectSeqStep = 2;
+updAbStatus('步驟2/5 ' + rateRes.text + '，下一步勾 1萬／10萬...', '#38bdf8');
+return;
+}
+
+// 步驟3：1萬 Lv.2開局、10萬 亞丁庇佑
+if (mapSelectSeqStep === 2) {
+if (now - rateAppliedAt < delay) return;
+autoEnterStage = 'selecting_lv2';
+
+if (want10k && !modalOpt10kApplied) {
+var res10k = stepOptionCheckboxUntilChecked(['1萬 Lv.2開局', 'Lv.2開局', '1萬'], true, '10k', now);
+opt10kAppliedAt = now;
+updAbStatus('步驟3/5 ' + res10k.statusText, res10k.done ? '#4ade80' : '#fbbf24');
+if (!res10k.done) return;
+} else if (!want10k) {
+modalOpt10kApplied = true;
+opt10kAppliedAt = 0;
+}
+
+if (want100k && !modalOpt100kApplied) {
+var res100k = stepOptionCheckboxUntilChecked(['亞丁庇佑', '10萬'], false, '100k', now);
+opt100kAppliedAt = now;
+updAbStatus('步驟3/5 ' + res100k.statusText, res100k.done ? '#4ade80' : '#fbbf24');
+if (!res100k.done) return;
+} else if (!want100k) {
+modalOpt100kApplied = true;
+opt100kAppliedAt = 0;
+}
+
+optsDoneAt = now;
+mapSelectSeqStep = 3;
+updAbStatus('步驟3/5 1萬／10萬設定完成，下一步選地圖...', '#4ade80');
+return;
+}
+
+// 步驟4：選地圖
+if (mapSelectSeqStep === 3) {
+autoEnterStage = 'selecting_map';
+if (mapClickedAt === 0) {
+if (now - optsDoneAt < delay) return;
+var ptMap = findMapXuBadgePoint(mapTarget);
+if (!ptMap) {
+updAbStatus('步驟4/5 找不到【' + mapTarget + '】地圖卡（請看遊戲畫面是否出現 1~8 編號）...', '#fbbf24');
+return;
+}
+mapClickAttempts = 1;
+mapSelectedVerified = false;
+mapScreenBeforeClick = captureMapVisualSig(mapTarget);
+mapClickedAt = performance.now();
+clickMapCardAt(ptMap);
+updAbStatus('步驟4/5 點【' + (ptMap.num ? ptMap.num + '.' : '') + mapTarget + '】(' + (mapLayoutKind || '文字') + '定位)，確認中...', '#38bdf8');
+// 有些版本點地圖卡就直接出發：1.8 秒後選圖視窗已關閉，就視為已出發
+setTimeout(function () {
+if (departLockUntil || userHalted || battleAutoTriggered) return;
+if (!isMapSelectModalOpen()) finishDepart('地圖卡出發', mapTarget, rateNum, want10k);
+}, 1800);
+return;
+}
+if (!mapSelectedVerified) {
+if (now - mapClickedAt < 450) return;
+if (isMapClickConfirmed(mapTarget, mapScreenBeforeClick)) {
+mapSelectedVerified = true;
+} else if (mapClickAttempts < 3) {
+var ptRetry = findMapXuBadgePoint(mapTarget);
+if (ptRetry) {
+mapClickAttempts += 1;
+mapScreenBeforeClick = captureMapVisualSig(mapTarget);
+mapClickedAt = performance.now();
+clickMapCardAt(ptRetry);
+updAbStatus('步驟4/5 重點【' + mapTarget + '】第 ' + mapClickAttempts + ' 次...', '#fbbf24');
+return;
+}
+mapSelectedVerified = true;
+} else {
+mapSelectedVerified = true;
+}
+}
+mapSelectSeqStep = 4;
+mapClickedAt = now;
+updAbStatus('步驟4/5 已選【' + mapTarget + '】，下一步按「出發」...', '#4ade80');
+return;
+}
+
+// 步驟5：按出發
+if (mapSelectSeqStep === 4) {
+if (now - mapClickedAt < delay) return;
+var confirmOkNode = findVisibleNodeByExactOrPartialText(['確定'], 10, true);
+if (confirmOkNode) {
+clickElementCenterReliable(confirmOkNode);
+updAbStatus('步驟5/5 點選「確定」...', '#38bdf8');
+return;
+}
+var btnLabel = clickDepartButton();
+finishDepart(btnLabel, mapTarget, rateNum, want10k);
+}
+}
 
         var VILLAGE_CORNERS = [
           { x: 105, y: 283 }, { x: 103, y: 313 }, { x: 65, y: 320 }, { x: 69, y: 283 }
