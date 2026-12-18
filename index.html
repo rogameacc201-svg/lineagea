@@ -674,8 +674,8 @@
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
             '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.10版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
-              '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行</button>' +
-              '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止</button>' +
+              '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
+              '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:3px;">' +
               '<button id="b-col" style="padding:2px 5px;cursor:pointer;background:#4b5563;color:#fff;border:none;border-radius:4px;font-size:10px;white-space:nowrap;flex-shrink:0;">收合</button>' +
@@ -4902,6 +4902,22 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
         if (bRunAll) bRunAll.onclick = runCheckedActions;
         if (bStopAll) bStopAll.onclick = stopCheckedActions;
         updRunBarUI();
+
+        // 快速鍵：F3 = 開始執行、F4 = 完全停止
+        function hRunBarKey(e) {
+          if (!e.isTrusted || e.repeat) return;
+          if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+          if (e.key === 'F3' || e.code === 'F3') {
+            e.preventDefault();
+            e.stopPropagation();
+            runCheckedActions();
+          } else if (e.key === 'F4' || e.code === 'F4') {
+            e.preventDefault();
+            e.stopPropagation();
+            stopCheckedActions();
+          }
+        }
+        __listen(window, 'keydown', hRunBarKey, true);
 
         function findClearReturnTownButton() {
           var roots = collectAllSearchableRoots();
