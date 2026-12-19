@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.16版</title>
+  <title>天堂1.1.17版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.16版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.17版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,13 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.16版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.17版 新增<span class="tag">最新</span></summary>
+        <ul>
+          <li>龍王偵測新增【地龍覺醒】【水龍覺醒】【火龍覺醒】【風龍覺醒】：必須是全形括號、且在那一行的開頭才算（聊天頻道的訊息開頭是 [一般] 等，玩家講到這幾個字不會觸發）；開啟偵測時畫面上已經存在的舊訊息不算。觸發後跟蹤跡一樣：按 H 並完全停止外掛、可播放音效。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.16版 修正</summary>
         <ul>
           <li>歐瑞寶箱誤判：相似度門檻由 0.5 提高到 0.62；只認角色附近的區域（排除邊緣的聊天欄、選單、名字）；要連續兩次在相近位置看到才開始追；追了 6 秒距離都沒變近就放棄並冷卻 20 秒。</li>
         </ul>
@@ -713,7 +719,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.16版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.17版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -957,7 +963,7 @@
               '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
                 '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#fcd34d;">' +
                   '<input id="c-dragon" type="checkbox" style="margin-top:2px;">' +
-                  '<span>畫面出現「巴拉卡斯／法利昂／安塔瑞斯／林德拜爾蹤跡」時，自動按 H 並完全停止外掛</span>' +
+                  '<span>畫面出現「巴拉卡斯／法利昂／安塔瑞斯／林德拜爾蹤跡」或【地／水／火／風龍覺醒】時，自動按 H 並完全停止外掛</span>' +
                 '</label>' +
               '</div>' +
               '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
@@ -4844,7 +4850,11 @@ function findOuriEnterButton() {
         var cDragon = ui.querySelector('#c-dragon');
         // 巴拉卡斯／法利昂／安塔瑞斯／林德拜爾 + 蹤跡；或類似「XXX蹤跡 (20m)」的字樣
         var DRAGON_TRACE_RE = /(巴拉卡斯|法利昂|安塔瑞斯|林德拜爾)\s*蹤[跡迹蹟]|蹤[跡迹蹟]\s*[（(]\s*\d+\s*[mM分]/;
-        var dragonFlowRunning = false, dragonFlowTimer = null, dragonLatched = false, dragonAbsent = 0;
+        // 【地龍覺醒】【水龍覺醒】【火龍覺醒】【風龍覺醒】：必須有全形括號，而且要在那一行的開頭
+// （聊天頻道的訊息開頭是 [一般] 之類，玩家講到這幾個字不會觸發）
+var DRAGON_AWAKEN_RE = /^\s*【\s*[地水火風]龍覺醒\s*】/;
+var dragonOldEls = new WeakSet(), dragonAwakenInit = false;   // 剛開啟時畫面上已經有的舊訊息不算
+var dragonFlowRunning = false, dragonFlowTimer = null, dragonLatched = false, dragonAbsent = 0;
 
         try { if (cDragon) cDragon.checked = localStorage.getItem('ls_dragon_trace') === '1'; } catch (_) {}
         if (cDragon) {
@@ -4866,9 +4876,15 @@ function findOuriEnterButton() {
               var t = '';
               try { t = getElementOwnOrText(el); } catch (_) {}
               if (!t || t.length > 40) continue;
-              if (!DRAGON_TRACE_RE.test(t)) continue;
-              if (!isElementVisible(el)) continue;
-              return t;
+              if (DRAGON_AWAKEN_RE.test(t)) {
+if (dragonOldEls.has(el)) continue;
+if (!dragonAwakenInit) { dragonOldEls.add(el); continue; }
+if (!isElementVisible(el)) continue;
+return t;
+}
+if (!DRAGON_TRACE_RE.test(t)) continue;
+if (!isElementVisible(el)) continue;
+return t;
             }
           }
           return '';
@@ -5150,6 +5166,7 @@ function findOuriEnterButton() {
           if (dragonFlowRunning || ouriFlowRunning) return;
           var found = '';
           try { found = findDragonTraceText(); } catch (_) {}
+dragonAwakenInit = true;
           if (found) {
             dragonAbsent = 0;
             if (!dragonLatched) {            // 同一個蹤跡只觸發一次；消失約 8 秒後才會再偵測
