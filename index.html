@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.13版</title>
+  <title>天堂1.1.14版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.13版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.14版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,14 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.13版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.14版 新增<span class="tag">最新</span></summary>
+        <ul>
+          <li>新增「戰鬥中看到歐瑞寶箱自動走過去撿」開關：外掛會在遊戲畫面上辨識「歐瑞寶箱」的淺藍色標籤字樣（不需要座標），算出寶箱相對角色的方向，暫停畫圈、按方向鍵走過去，撿完（或寶箱消失）就自動恢復原本的移動。</li>
+          <li>新增「測試偵測」按鈕：不用等實戰，隨時按一下就會掃描目前畫面，找到會在畫面上標出位置並顯示相似度。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.13版 修正</summary>
         <ul>
           <li>修正選地圖的 1~8 編號會卡在畫面上：之前只要畫面上出現「說話之島」「古魯丁」等字（例如戰鬥中或村莊的地圖名稱），或畫面中央像視窗，就會誤以為選圖視窗開著而畫出編號；現在必須真的看到「選擇出發地圖」標題，或同時看到兩個以上選圖視窗專屬字樣，才會顯示編號，離開選圖視窗就立刻清掉。</li>
         </ul>
@@ -694,7 +701,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.13版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.14版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -953,6 +960,16 @@
                 '</div>' +
                 '<div id="dragon-snd-st" style="margin-top:3px;font-size:10px;color:#9ca3af;">音效：預設（獅子王）</div>' +
                 '<input id="f-dragon-snd" type="file" accept="audio/*" style="display:none;">' +
+              '</div>' +
+              '<div style="margin:6px 0;padding:6px 8px;border:1px solid #38bdf8;border-radius:6px;background:rgba(56,189,248,.08);">' +
+                '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;">' +
+                  '<input id="c-chest" type="checkbox" style="margin-top:2px;">' +
+                  '<span>戰鬥中看到「歐瑞寶箱」時，自動走過去撿（座標不限）</span>' +
+                '</label>' +
+                '<div style="display:flex;gap:5px;align-items:center;margin-top:5px;">' +
+                  '<button id="b-chest-test" type="button" style="padding:3px 8px;cursor:pointer;background:#2563eb;color:#fff;border:none;border-radius:4px;font-size:11px;white-space:nowrap;">測試偵測</button>' +
+                  '<span id="chest-st" style="flex:1;font-size:10px;color:#9ca3af;">偵測：待命</span>' +
+                '</div>' +
               '</div>' +
               '<div style="display:flex;gap:5px;align-items:center;">' +
                 '<button id="b-cal" style="flex:1;padding:4px 6px;cursor:pointer;background:#4f46e5;color:#fff;border:none;border-radius:4px;font-size:11px;">校準立即前往</button>' +
@@ -6229,6 +6246,7 @@ clearPauseFor('skill');
 
         var rTapping = false;
         function tapKeyR() {
+          if (typeof chestChasing !== 'undefined' && chestChasing) return;   // 追寶箱時不按 R
           rTapping = true;
           setTimeout(function () { rTapping = false; }, 200);
           foc();
@@ -6406,6 +6424,289 @@ g155log('結算', reasonMsg || '偵測到結算/死亡畫面，停止動作');
           if (movePlay && !anyP()) { stpSp(id0); }
           stEl.textContent = movePlay ? '移動狀態：已重置方向鍵，繼續' : '移動狀態：已重置方向鍵';
         };
+
+        // ===== 歐瑞寶箱：辨識畫面上的「歐瑞寶箱」淺藍色標籤，走過去撿 =====
+        var CHEST_TPL = ["00000000000000000000000000000000000000000010000000000000000000000000", "11111111100100000011110010011001000011111111111111000001110000111000", "01100000000100000011110010011001000111111111111111000011111101111111", "01001111001111110000100011111111000011111101111111000110010011000000", "01001111101100110000100001111111000011111111111110000100010010001100", "01001101111100100001100000000000000001111011111111000000100000001000", "01001111010111100001110111111111100000111001011010000001110001111111", "01000000000011100001110000111000000011111111111110000111111101100011", "01011111100110000000100000111000000001111111111100000001110001100111", "01011111100110000000100011111111100001111111111100000001110001100111", "01011111100111000000100111111101100001111111111100000011111001000011", "01011111100111000001111110100101100001111111111100000011101111111111", "01011101101101000001110110100101100001111111111100000110100001100011", "01100000001001100011000110100101100001111111111100000000100001100111", "01111111111000110000000110100111100011111000011110000000100001111111", "00000000000000000000000010000001000011000000000111000000100001000000"];
+        var CHEST_MIN_SCORE = 0.5;
+// ===== 歐瑞寶箱標籤偵測（純函式，可離線測試）=====
+function chestIsCyan(r, g, b) { return b >= 170 && g >= 165 && (b - r) >= 45 && (g - r) >= 35; }
+
+function chestFindLabel(data, W, H, tplRows, minScore) {
+  var tw = tplRows[0].length, th = tplRows.length;
+  var tpl = new Uint8Array(tw * th), tplCount = 0, tx, ty;
+  for (ty = 0; ty < th; ty++) for (tx = 0; tx < tw; tx++) { var on = tplRows[ty].charCodeAt(tx) === 49 ? 1 : 0; tpl[ty * tw + tx] = on; tplCount += on; }
+  var tplDensity = tplCount / (tw * th), tplAspect = tw / th;
+
+  var mask = new Uint8Array(W * H), x, y, i, p = 0;
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++, p++) {
+    i = p * 4;
+    if (chestIsCyan(data[i], data[i + 1], data[i + 2])) mask[p] = 1;
+  }
+
+  var cs = 6, cw = Math.ceil(W / cs), ch = Math.ceil(H / cs);
+  var cnt = new Uint16Array(cw * ch);
+  for (y = 0; y < H; y++) { var cyi = (y / cs) | 0; for (x = 0; x < W; x++) if (mask[y * W + x]) cnt[cyi * cw + ((x / cs) | 0)]++; }
+  var act = new Uint8Array(cw * ch);
+  for (i = 0; i < cnt.length; i++) act[i] = cnt[i] >= 3 ? 1 : 0;
+  var act2 = new Uint8Array(cw * ch);
+  for (var cy = 0; cy < ch; cy++) for (var cx = 0; cx < cw; cx++) {
+    var k = cy * cw + cx;
+    if (act[k] || (cx > 0 && act[k - 1]) || (cx < cw - 1 && act[k + 1])) act2[k] = 1;
+  }
+
+  var seen = new Uint8Array(cw * ch), best = null;
+  for (var s0 = 0; s0 < act2.length; s0++) {
+    if (!act2[s0] || seen[s0]) continue;
+    var stack = [s0]; seen[s0] = 1;
+    var cminx = 1e9, cminy = 1e9, cmaxx = -1, cmaxy = -1;
+    while (stack.length) {
+      var cur = stack.pop(), ccx = cur % cw, ccy = (cur / cw) | 0;
+      if (ccx < cminx) cminx = ccx; if (ccx > cmaxx) cmaxx = ccx; if (ccy < cminy) cminy = ccy; if (ccy > cmaxy) cmaxy = ccy;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var nx = ccx + dx, ny = ccy + dy;
+        if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+        var nk = ny * cw + nx;
+        if (act2[nk] && !seen[nk]) { seen[nk] = 1; stack.push(nk); }
+      }
+    }
+    var px0 = cminx * cs, py0 = cminy * cs, px1 = Math.min(W - 1, (cmaxx + 1) * cs - 1), py1 = Math.min(H - 1, (cmaxy + 1) * cs - 1);
+    if ((px1 - px0) < 28 || (px1 - px0) > 700 || (py1 - py0) < 6 || (py1 - py0) > 160) continue;
+    // 精確外框（只算遮罩像素）
+    var bx0 = 1e9, by0 = 1e9, bx1 = -1, by1 = -1, total = 0;
+    for (y = py0; y <= py1; y++) for (x = px0; x <= px1; x++) if (mask[y * W + x]) { total++; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+    if (total < 30) continue;
+    var bw = bx1 - bx0 + 1, bh = by1 - by0 + 1, aspect = bw / bh, density = total / (bw * bh);
+    if (aspect < tplAspect * 0.65 || aspect > tplAspect * 1.5) continue;
+    if (density < tplDensity * 0.5 || density > tplDensity * 1.7) continue;
+
+    // 與範本比對（雙向，容許 1 像素位移）
+    var hit = 0, tOnTotal = 0, mOnTotal = 0, mCovered = 0;
+    for (ty = 0; ty < th; ty++) for (tx = 0; tx < tw; tx++) {
+      if (!tpl[ty * tw + tx]) continue;
+      tOnTotal++;
+      var mx = bx0 + Math.round((tx + 0.5) / tw * bw - 0.5), my = by0 + Math.round((ty + 0.5) / th * bh - 0.5), ok = false;
+      for (dy = -1; dy <= 1 && !ok; dy++) for (dx = -1; dx <= 1; dx++) {
+        var qx = mx + dx, qy = my + dy;
+        if (qx >= 0 && qy >= 0 && qx < W && qy < H && mask[qy * W + qx]) { ok = true; break; }
+      }
+      if (ok) hit++;
+    }
+    for (y = by0; y <= by1; y++) for (x = bx0; x <= bx1; x++) {
+      if (!mask[y * W + x]) continue;
+      mOnTotal++;
+      var ux = Math.round((x - bx0 + 0.5) / bw * tw - 0.5), uy = Math.round((y - by0 + 0.5) / bh * th - 0.5), ok2 = false;
+      for (dy = -1; dy <= 1 && !ok2; dy++) for (dx = -1; dx <= 1; dx++) {
+        var vx = ux + dx, vy = uy + dy;
+        if (vx >= 0 && vy >= 0 && vx < tw && vy < th && tpl[vy * tw + vx]) { ok2 = true; break; }
+      }
+      if (ok2) mCovered++;
+    }
+    var score = (hit / Math.max(1, tOnTotal) + mCovered / Math.max(1, mOnTotal)) / 2;
+    if (score >= minScore && (!best || score > best.score)) best = { x: bx0, y: by0, w: bw, h: bh, score: score };
+  }
+  return best;
+}
+
+        var cChest = ui.querySelector('#c-chest');
+        var bChestTest = ui.querySelector('#b-chest-test');
+        var chestSt = ui.querySelector('#chest-st');
+        var chestChasing = false, chestPaused = false, chestLostCount = 0, chestNearCount = 0;
+        var chestLastDist = null, chestLastDir = -1, chestBadDirs = {}, chestBadAt = 0;
+        var chestStartAt = 0, chestCooldownUntil = 0, chestLastScanAt = 0, chestPulseTm = null, chestMarkTm = null;
+
+        function setChestSt(txt, color) {
+          if (chestSt) { chestSt.textContent = txt; chestSt.style.color = color || '#9ca3af'; }
+        }
+
+        try { if (cChest) cChest.checked = localStorage.getItem('ls_chest') === '1'; } catch (_) {}
+        if (cChest) {
+          cChest.addEventListener('change', function () {
+            try { localStorage.setItem('ls_chest', cChest.checked ? '1' : '0'); } catch (_) {}
+            if (!cChest.checked) chestStopChase('已關閉');
+            else setChestSt('偵測：待命', '#9ca3af');
+          });
+        }
+
+        // 掃描目前畫面：回傳 {found, chest:{x,y}, player:{x,y}, labelW, score} （座標為視窗座標）
+        function chestScan() {
+          var c = d.querySelector('canvas');
+          if (!c || !c.width || !c.height) return null;
+          var sw = Math.min(c.width, 1920);
+          var sh = Math.max(1, Math.round(c.height * sw / c.width));
+          var ctx = getScratchContext(sw, sh);
+          if (!ctx) return null;
+          var img;
+          try {
+            ctx.drawImage(c, 0, 0, sw, sh);
+            img = ctx.getImageData(0, 0, sw, sh).data;
+          } catch (_) { return null; }
+          var r = chestFindLabel(img, sw, sh, CHEST_TPL, CHEST_MIN_SCORE);
+          var rect = c.getBoundingClientRect();
+          var player = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+          if (!r) return { found: false, player: player };
+          var kx = rect.width / sw, ky = rect.height / sh;
+          var lx = rect.left + (r.x + r.w / 2) * kx;
+          var ly = rect.top + (r.y + r.h / 2) * ky;
+          var labelW = r.w * kx;
+          // 寶箱本體在標籤正下方約 0.75 倍標籤寬度處
+          return { found: true, label: { x: lx, y: ly }, chest: { x: lx, y: ly + 0.75 * labelW }, player: player, labelW: labelW, score: r.score };
+        }
+
+        function showChestMark(res) {
+          try {
+            var old = d.getElementById('ls-chest-mark');
+            if (old) old.remove();
+            if (chestMarkTm) { clearTimeout(chestMarkTm); chestMarkTm = null; }
+            if (!res || !res.found) return;
+            var m = d.createElement('div');
+            m.id = 'ls-chest-mark';
+            m.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483646;';
+            m.innerHTML =
+              '<div style="position:absolute;left:' + (res.label.x - res.labelW / 2 - 4) + 'px;top:' + (res.label.y - 14) + 'px;width:' + (res.labelW + 8) + 'px;height:28px;border:2px solid #22c55e;border-radius:4px;"></div>' +
+              '<div style="position:absolute;left:' + (res.chest.x - 20) + 'px;top:' + (res.chest.y - 20) + 'px;width:40px;height:40px;border:3px solid #f43f5e;border-radius:50%;"></div>' +
+              '<div style="position:absolute;left:' + (res.player.x - 6) + 'px;top:' + (res.player.y - 6) + 'px;width:12px;height:12px;background:#38bdf8;border-radius:50%;"></div>';
+            (d.body || d.documentElement).appendChild(m);
+            chestMarkTm = setTimeout(function () { try { m.remove(); } catch (_) {} }, 3000);
+          } catch (_) {}
+        }
+
+        if (bChestTest) bChestTest.onclick = function (e) {
+          e.stopPropagation();
+          var t0 = performance.now();
+          var res = chestScan();
+          var ms = Math.round(performance.now() - t0);
+          if (!res) { setChestSt('測試：讀不到遊戲畫面（canvas）', '#f87171'); return; }
+          if (!res.found) { setChestSt('測試：目前畫面沒有偵測到歐瑞寶箱（' + ms + 'ms）', '#fbbf24'); showChestMark(null); return; }
+          showChestMark(res);
+          var dist = Math.round(Math.sqrt(Math.pow(res.chest.x - res.player.x, 2) + Math.pow(res.chest.y - res.player.y, 2)));
+          setChestSt('測試：找到寶箱！相似度 ' + res.score.toFixed(2) + '，距離角色約 ' + dist + ' 像素（綠框=標籤、紅圈=寶箱、藍點=角色）', '#34d399');
+        };
+
+        function chestAllowedNow() {
+          if (!cChest || !cChest.checked) return false;
+          if (userHalted) return false;
+          if (hasUpgradePromptText()) return false;
+          if (walkSeqRunning) return false;
+          if (!(battleAutoTriggered || inRift || movePlay || rMoveRunning || ePlay)) return false;
+          try { if (isDeathOrSettlementScreen()) return false; } catch (_) {}
+          return true;
+        }
+
+        // 8 個方向：keys 對應 CIRCLE_DIRS 的索引（0 上 1 左 2 下 3 右），v 為畫面上的方向向量
+        var CHEST_DIRS = [
+          { keys: [0], v: [0, -1] },
+          { keys: [0, 1], v: [-0.707, -0.707] },
+          { keys: [1], v: [-1, 0] },
+          { keys: [1, 2], v: [-0.707, 0.707] },
+          { keys: [2], v: [0, 1] },
+          { keys: [2, 3], v: [0.707, 0.707] },
+          { keys: [3], v: [1, 0] },
+          { keys: [3, 0], v: [0.707, -0.707] }
+        ];
+
+        function chestPickDir(tx, ty) {
+          var len = Math.sqrt(tx * tx + ty * ty) || 1;
+          var ux = tx / len, uy = ty / len;
+          var order = [];
+          for (var i = 0; i < CHEST_DIRS.length; i++) {
+            order.push({ i: i, dot: ux * CHEST_DIRS[i].v[0] + uy * CHEST_DIRS[i].v[1] });
+          }
+          order.sort(function (a, b) { return b.dot - a.dot; });
+          for (var k = 0; k < order.length; k++) {
+            if (!chestBadDirs[order[k].i]) return order[k].i;   // 跳過「走了反而更遠」的方向
+          }
+          chestBadDirs = {};
+          return order[0].i;
+        }
+
+        function chestPulse(dirIdx, ms) {
+          var dir = CHEST_DIRS[dirIdx];
+          foc();
+          relOnce();
+          for (var k = 0; k < dir.keys.length; k++) {
+            var ko = getCircleStepKeyObj(dir.keys[k]);
+            sendK({ type: 'keydown', key: ko.k, code: ko.c, keyCode: ko.kc });
+            held.add(ko.c);
+          }
+          if (chestPulseTm) clearTimeout(chestPulseTm);
+          chestPulseTm = setTimeout(function () { relOnce(); }, ms);
+        }
+
+        function chestStartChase() {
+          chestChasing = true;
+          chestPaused = true;
+          chestLostCount = 0; chestNearCount = 0; chestLastDist = null; chestLastDir = -1;
+          chestBadDirs = {}; chestBadAt = performance.now(); chestStartAt = performance.now();
+          pauseFor('skill');   // 暫停畫圈（撿完會恢復）
+        }
+
+        function chestStopChase(msg, cooldownMs) {
+          if (chestPulseTm) { clearTimeout(chestPulseTm); chestPulseTm = null; }
+          if (chestChasing) { try { relOnce(); } catch (_) {} }
+          var wasPaused = chestPaused;
+          chestChasing = false;
+          chestPaused = false;
+          chestLastDir = -1;
+          if (cooldownMs) chestCooldownUntil = performance.now() + cooldownMs;
+          if (wasPaused) { try { clearPauseFor('skill'); } catch (_) {} }
+          if (msg) setChestSt('寶箱：' + msg, '#9ca3af');
+        }
+
+        function chestTick() {
+          var now = performance.now();
+          if (!chestAllowedNow()) {
+            if (chestChasing) chestStopChase('條件改變，已停止追寶箱');
+            return;
+          }
+          if (!chestChasing) {
+            if (now < chestCooldownUntil) return;
+            if (now - chestLastScanAt < 900) return;     // 沒在追的時候，約每秒掃一次
+          }
+          chestLastScanAt = now;
+          var res = chestScan();
+          if (!res) return;
+
+          if (!res.found) {
+            if (chestChasing) {
+              chestLostCount++;
+              if (chestLostCount >= 4) chestStopChase('寶箱已消失（應該已撿起）', 2000);
+            }
+            return;
+          }
+          chestLostCount = 0;
+          var tx = res.chest.x - res.player.x, ty = res.chest.y - res.player.y;
+          var dist = Math.sqrt(tx * tx + ty * ty);
+          var arriveR = Math.max(24, res.labelW * 0.45);
+
+          if (!chestChasing) {
+            chestStartChase();
+            setChestSt('寶箱：發現歐瑞寶箱，走過去中...（距離 ' + Math.round(dist) + '）', '#38bdf8');
+          }
+
+          if (now - chestStartAt > 30000) { chestStopChase('追了 30 秒仍未撿到，先放棄', 20000); return; }
+          if (now - chestBadAt > 4000) { chestBadDirs = {}; chestBadAt = now; }
+
+          // 上一步走完後距離變遠 → 這個方向可能不對（例如斜向畫面），先避開
+          if (chestLastDir >= 0 && chestLastDist !== null && dist > chestLastDist + 4) {
+            chestBadDirs[chestLastDir] = true;
+          }
+          chestLastDist = dist;
+
+          if (dist <= arriveR) {
+            chestNearCount++;
+            chestLastDir = -1;
+            setChestSt('寶箱：已到達寶箱旁，等待撿起...', '#34d399');
+            if (chestNearCount >= 6) chestStopChase('到了寶箱旁但仍在畫面上，先放棄', 15000);
+            return;
+          }
+          chestNearCount = 0;
+          var di = chestPickDir(tx, ty);
+          chestLastDir = di;
+          var ms = Math.max(160, Math.min(320, Math.round(dist * 1.2)));
+          chestPulse(di, ms);
+          setChestSt('寶箱：走向寶箱（距離 ' + Math.round(dist) + '，方向 ' + ['上', '左上', '左', '左下', '下', '右下', '右', '右上'][di] + '）', '#38bdf8');
+        }
+        setInterval(chestTick, 400);
 
         bPly.onclick = startMove;
         bStp.onclick = function () { stopMove(); };
