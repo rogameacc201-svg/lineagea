@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.20版</title>
+  <title>天堂1.1.21版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.20版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.21版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,13 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.20版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.21版 修改<span class="tag">最新</span></summary>
+        <ul>
+          <li>龍事件偵測不再要求括號：只要那一行（可有小圖示）開頭是「地龍／水龍／火龍／風龍」加「覺醒／異變」就會觸發；聊天頻道的訊息開頭是 [一般] 等，所以仍不會誤觸。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.20版 修正</summary>
         <ul>
           <li>修正【火龍異變】等龍事件那一行沒有觸發：原本只讀 40 字以內的文字，但實際訊息約 70 字（「戰場深處感應到毀滅級熱浪──發現「火龍王・巴拉卡斯」…」）會被略過，現在放寬到 240 字；行首有小圖示（🔥）也能辨識。聊天頻道的訊息（開頭是 [一般] 等）仍然不會觸發。</li>
         </ul>
@@ -739,7 +745,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.20版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.21版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -983,7 +989,7 @@
               '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
                 '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#fcd34d;">' +
                   '<input id="c-dragon" type="checkbox" style="margin-top:2px;">' +
-                  '<span>畫面出現【地／水／火／風龍覺醒／異變】時，自動按 ESC 並完全停止外掛</span>' +
+                  '<span>畫面出現 地／水／火／風 龍覺醒／異變 時，自動按 ESC 並完全停止外掛</span>' +
                 '</label>' +
               '</div>' +
               '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
@@ -4868,9 +4874,9 @@ function findOuriEnterButton() {
 
         // ===== 龍事件偵測（【地／水／火／風龍覺醒／異變】）：畫面出現時自動按 ESC 並完全停止外掛 =====
         var cDragon = ui.querySelector('#c-dragon');
-        // 【地／水／火／風龍覺醒】、【地／水／火／風龍異變】：必須有全形括號，而且要在那一行的開頭
+        // 地／水／火／風龍覺醒、地／水／火／風龍異變（括號可有可無）：，而且要在那一行的開頭
 // （聊天頻道的訊息開頭是 [一般] 之類，玩家講到這幾個字不會觸發）
-var DRAGON_AWAKEN_RE = /^[\s\u2000-\u2BFF\uFE0F\u200D\uD800-\uDFFF]{0,6}【\s*[地水火風]龍(覺醒|異變)\s*】/;   // 行首可以有小圖示（例如 🔥）
+var DRAGON_AWAKEN_RE = /^[\s\u2000-\u2BFF\uFE0F\u200D\uD800-\uDFFF]{0,6}【?\s*[地水火風]龍(覺醒|異變)/;   // 行首可以有小圖示（例如 🔥）
 var dragonOldEls = new WeakSet(), dragonAwakenInit = false;   // 剛開啟時畫面上已經有的舊訊息不算
 var dragonFlowRunning = false, dragonFlowTimer = null, dragonLatched = false, dragonAbsent = 0;
 
