@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.22版</title>
+  <title>天堂1.1.23版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.22版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.23版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,13 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.22版 新增<span class="tag">最新</span></summary>
+        <summary>天堂1.1.23版 新增<span class="tag">最新</span></summary>
+        <ul>
+          <li>龍事件音效下方新增「自訂鍵」：設定 1 個觸發鍵和最多 4 個動作鍵；勾選後，按下觸發鍵就會依序送出那幾個按鍵（每個間隔約 0.18 秒）。點輸入框後按鍵設定，Backspace／Delete 清除，設定會記住。觸發鍵本身不會再傳給遊戲；在外掛輸入框裡打字、或按住 Ctrl／Alt／Shift 時不會觸發。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.22版 新增</summary>
         <ul>
           <li>龍事件勾選框右邊新增「出現 N 次」：每出現一次地／水／火／風龍覺醒或異變就加 1（滑鼠移上去可看覺醒、異變各幾次）。不管有沒有勾選都會計算；只存在記憶體，外掛重開就歸零；只是顯示，不能手動修改。</li>
           <li>觸發改為「新出現一則」就動作（原本同一則訊息還留在畫面上時，下一次龍事件會被略過）。</li>
@@ -752,7 +758,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.22版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.23版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -1013,6 +1019,23 @@
                 '<div id="dragon-snd-st" style="margin-top:3px;font-size:10px;color:#9ca3af;">音效：預設（獅子王）</div>' +
                 '<input id="f-dragon-snd" type="file" accept="audio/*" style="display:none;">' +
               '</div>' +
+'<div style="margin:6px 0;padding:6px 8px;border:1px solid #a78bfa;border-radius:6px;background:rgba(167,139,250,.08);">' +
+'<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#ddd6fe;">' +
+'<input id="c-ckey" type="checkbox">' +
+'<span>自訂鍵：按下「觸發鍵」，依序送出下面最多 4 個按鍵</span>' +
+'</label>' +
+'<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px;color:#ddd6fe;">' +
+'<span style="flex:none;">觸發鍵</span>' +
+'<input id="i-ckey-trig" readonly placeholder="點一下再按鍵" style="width:100%;box-sizing:border-box;min-width:0;padding:3px 4px;text-align:center;cursor:pointer;background:#1f2937;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:11px;">' +
+'</div>' +
+'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px;">' +
+'<input id="i-ckey-a1" readonly placeholder="動作1" style="width:100%;box-sizing:border-box;min-width:0;padding:3px 4px;text-align:center;cursor:pointer;background:#1f2937;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:11px;">' +
+'<input id="i-ckey-a2" readonly placeholder="動作2" style="width:100%;box-sizing:border-box;min-width:0;padding:3px 4px;text-align:center;cursor:pointer;background:#1f2937;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:11px;">' +
+'<input id="i-ckey-a3" readonly placeholder="動作3" style="width:100%;box-sizing:border-box;min-width:0;padding:3px 4px;text-align:center;cursor:pointer;background:#1f2937;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:11px;">' +
+'<input id="i-ckey-a4" readonly placeholder="動作4" style="width:100%;box-sizing:border-box;min-width:0;padding:3px 4px;text-align:center;cursor:pointer;background:#1f2937;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:11px;">' +
+'</div>' +
+'<div id="ckey-st" style="margin-top:3px;font-size:10px;color:#9ca3af;">點輸入框後按一個鍵來設定；Backspace／Delete 清除；F3、F4 已被「開始／停止」使用。</div>' +
+'</div>' +
               '<div style="margin:6px 0;padding:6px 8px;border:1px solid #38bdf8;border-radius:6px;background:rgba(56,189,248,.08);">' +
                 '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;">' +
                   '<input id="c-chest" type="checkbox" style="margin-top:2px;">' +
@@ -5209,6 +5232,104 @@ if (wantSnd) playDragonSound();
 if (wantH) startDragonTraceFlow(incText);
 }
 }, 1000);
+
+
+// ===== 自訂鍵：按一個觸發鍵，依序送出最多 4 個按鍵 =====
+var cCkey = ui.querySelector('#c-ckey');
+var ckeyTrigEl = ui.querySelector('#i-ckey-trig');
+var ckeyActEls = [1, 2, 3, 4].map(function (n) { return ui.querySelector('#i-ckey-a' + n); });
+var ckeyStEl = ui.querySelector('#ckey-st');
+var ckeyCfg = { on: false, trig: null, acts: [null, null, null, null] };
+var ckeyBusy = false;
+
+function ckeyLabel(k) {
+if (!k) return '';
+var c = k.code || '';
+if (/^Key[A-Z]$/.test(c)) return c.slice(3);
+if (/^Digit\d$/.test(c)) return c.slice(5);
+if (/^Numpad/.test(c)) return '小鍵盤' + c.slice(6);
+var m = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Space' };
+return m[c] || m[k.key] || k.key;
+}
+function ckeySave() {
+try { localStorage.setItem('ls_ckey', JSON.stringify(ckeyCfg)); } catch (_) {}
+}
+function ckeyRender() {
+if (cCkey) cCkey.checked = !!ckeyCfg.on;
+if (ckeyTrigEl) ckeyTrigEl.value = ckeyLabel(ckeyCfg.trig);
+ckeyActEls.forEach(function (el, i) { if (el) el.value = ckeyLabel(ckeyCfg.acts[i]); });
+}
+function ckeySay(t, color) {
+if (ckeyStEl) { ckeyStEl.textContent = t; ckeyStEl.style.color = color || '#9ca3af'; }
+}
+try {
+var savedCk = JSON.parse(localStorage.getItem('ls_ckey') || 'null');
+if (savedCk && typeof savedCk === 'object') {
+ckeyCfg.on = !!savedCk.on;
+ckeyCfg.trig = savedCk.trig || null;
+for (var ci = 0; ci < 4; ci++) ckeyCfg.acts[ci] = (savedCk.acts && savedCk.acts[ci]) || null;
+}
+} catch (_) {}
+ckeyRender();
+
+// 點輸入框後按一個鍵 → 記錄下來
+function ckeyBindCapture(el, setter) {
+if (!el) return;
+el.addEventListener('keydown', function (e) {
+e.preventDefault();
+e.stopPropagation();
+if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].indexOf(e.key) !== -1) return;
+if (e.key === 'Backspace' || e.key === 'Delete') { setter(null); ckeySay('已清除', '#fbbf24'); }
+else if (e.key === 'Escape') { el.blur(); return; }
+else if (e.key === 'F3' || e.key === 'F4') { ckeySay('F3、F4 已被「開始執行／完全停止」使用，請換別的鍵', '#f87171'); return; }
+else {
+setter({ key: e.key, code: e.code, keyCode: e.keyCode });
+ckeySay('已設定：' + ckeyLabel({ key: e.key, code: e.code }), '#4ade80');
+}
+ckeySave();
+ckeyRender();
+});
+}
+ckeyBindCapture(ckeyTrigEl, function (k) { ckeyCfg.trig = k; });
+ckeyActEls.forEach(function (el, i) { ckeyBindCapture(el, function (k) { ckeyCfg.acts[i] = k; }); });
+if (cCkey) cCkey.addEventListener('change', function () { ckeyCfg.on = cCkey.checked; ckeySave(); });
+
+function runCustomKeys() {
+if (ckeyBusy) return;
+var acts = ckeyCfg.acts.filter(Boolean);
+if (!acts.length) return;
+ckeyBusy = true;
+var idx = 0;
+function step() {
+if (idx >= acts.length) { ckeyBusy = false; return; }
+var a = acts[idx++];
+foc();
+sendKOnce({ type: 'keydown', key: a.key, code: a.code, keyCode: a.keyCode });
+setTimeout(function () {
+sendKOnce({ type: 'keyup', key: a.key, code: a.code, keyCode: a.keyCode });
+setTimeout(step, 120);
+}, 60);
+}
+step();
+}
+function ckeyMatch(e) {
+if (!cCkey || !cCkey.checked || !ckeyCfg.trig || !e.isTrusted) return false;
+if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;
+var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return false;
+return e.code === ckeyCfg.trig.code;
+}
+function hCustomKey(e) {
+if (!ckeyMatch(e)) return;
+e.preventDefault();
+e.stopPropagation();
+if (!e.repeat) runCustomKeys();
+}
+function hCustomKeyUp(e) {
+if (ckeyMatch(e)) { e.preventDefault(); e.stopPropagation(); }
+}
+__listen(window, 'keydown', hCustomKey, true);
+__listen(window, 'keyup', hCustomKeyUp, true);
 
         function checkAutoBattleEntry() {
           var now = performance.now();
