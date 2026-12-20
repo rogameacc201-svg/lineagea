@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.21版</title>
+  <title>天堂1.1.22版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.21版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.22版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,14 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.21版 修改<span class="tag">最新</span></summary>
+        <summary>天堂1.1.22版 新增<span class="tag">最新</span></summary>
+        <ul>
+          <li>龍事件勾選框右邊新增「出現 N 次」：每出現一次地／水／火／風龍覺醒或異變就加 1（滑鼠移上去可看覺醒、異變各幾次）。不管有沒有勾選都會計算；只存在記憶體，外掛重開就歸零；只是顯示，不能手動修改。</li>
+          <li>觸發改為「新出現一則」就動作（原本同一則訊息還留在畫面上時，下一次龍事件會被略過）。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.21版 修改</summary>
         <ul>
           <li>龍事件偵測不再要求括號：只要那一行（可有小圖示）開頭是「地龍／水龍／火龍／風龍」加「覺醒／異變」就會觸發；聊天頻道的訊息開頭是 [一般] 等，所以仍不會誤觸。</li>
         </ul>
@@ -745,7 +752,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.21版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.22版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -986,11 +993,12 @@
                   '<span>自動點「放棄回到村莊」</span>' +
                 '</label>' +
               '</div>' +
-              '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
-                '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#fcd34d;">' +
+              '<div style="margin:6px 0;display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
+                '<label style="display:flex;flex:1;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#fcd34d;">' +
                   '<input id="c-dragon" type="checkbox" style="margin-top:2px;">' +
                   '<span>畫面出現 地／水／火／風 龍覺醒／異變 時，自動按 ESC 並完全停止外掛</span>' +
                 '</label>' +
+                '<span id="dragon-cnt" title="覺醒 0 次、異變 0 次（外掛重開後歸零）" style="flex:none;font-size:11px;color:#fff;background:#b45309;border-radius:10px;padding:2px 8px;white-space:nowrap;user-select:none;">出現 0 次</span>' +
               '</div>' +
               '<div style="margin:6px 0;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.08);">' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#fcd34d;">' +
@@ -4877,7 +4885,8 @@ function findOuriEnterButton() {
         // 地／水／火／風龍覺醒、地／水／火／風龍異變（括號可有可無）：，而且要在那一行的開頭
 // （聊天頻道的訊息開頭是 [一般] 之類，玩家講到這幾個字不會觸發）
 var DRAGON_AWAKEN_RE = /^[\s\u2000-\u2BFF\uFE0F\u200D\uD800-\uDFFF]{0,6}【?\s*[地水火風]龍(覺醒|異變)/;   // 行首可以有小圖示（例如 🔥）
-var dragonOldEls = new WeakSet(), dragonAwakenInit = false;   // 剛開啟時畫面上已經有的舊訊息不算
+var dragonSeen = {}, dragonAwakenInit = false, dragonTick = 0;   // 外掛剛開啟時畫面上已經有的舊訊息不算
+var dragonTotals = { '覺醒': 0, '異變': 0 };   // 只存在記憶體：外掛重開就歸零
 var dragonFlowRunning = false, dragonFlowTimer = null, dragonLatched = false, dragonAbsent = 0;
 
         try { if (cDragon) cDragon.checked = localStorage.getItem('ls_dragon_trace') === '1'; } catch (_) {}
@@ -4889,28 +4898,40 @@ var dragonFlowRunning = false, dragonFlowTimer = null, dragonLatched = false, dr
           });
         }
 
-        function findDragonTraceText() {
-          var roots = collectAllSearchableRoots();
-          for (var rIdx = 0; rIdx < roots.length; rIdx++) {
-            var nodes = [];
-            try { nodes = Array.from(roots[rIdx].querySelectorAll('span, div, p, li, b, strong, label, a, button')); } catch (_) {}
-            for (var i = 0; i < nodes.length; i++) {
-              var el = nodes[i];
-              if (ui && ui.contains(el)) continue;
-              var raw = '';
+        function scanDragonLines() {
+var matches = [];
+var roots = collectAllSearchableRoots();
+for (var rIdx = 0; rIdx < roots.length; rIdx++) {
+var nodes = [];
+try { nodes = Array.from(roots[rIdx].querySelectorAll('span, div, p, li, b, strong, label, a, button')); } catch (_) {}
+for (var i = 0; i < nodes.length; i++) {
+var el = nodes[i];
+if (ui && ui.contains(el)) continue;
+var raw = '';
 try { raw = el.innerText || el.textContent || ''; } catch (_) {}
 if (!raw || raw.length > 240) continue;      // 龍的訊息很長（約 70 字），所以放寬長度
-var t = '';
-raw.split('\n').forEach(function (ln) { ln = ln.trim(); if (!t && DRAGON_AWAKEN_RE.test(ln)) t = ln.slice(0, 60); });
-if (!t) continue;
-if (dragonOldEls.has(el)) continue;
-if (!dragonAwakenInit) { dragonOldEls.add(el); continue; }
-if (!isElementVisible(el)) continue;
-return t;
-            }
-          }
-          return '';
-        }
+var hit = null;
+raw.split('\n').forEach(function (ln) {
+ln = ln.trim();
+if (!hit) { var m = DRAGON_AWAKEN_RE.exec(ln); if (m) hit = { text: ln.slice(0, 60), kind: m[1] }; }
+});
+if (!hit || !isElementVisible(el)) continue;
+matches.push({ el: el, text: hit.text, kind: hit.kind });
+}
+}
+// 只留最內層那一個，避免外層容器重複計算
+var anc = new Set();
+matches.forEach(function (m) { for (var p = m.el.parentElement; p; p = p.parentElement) anc.add(p); });
+return matches.filter(function (m) { return !anc.has(m.el); });
+}
+
+var dragonCntEl = ui.querySelector('#dragon-cnt');
+function updDragonCnt() {
+if (!dragonCntEl) return;
+var a = dragonTotals['覺醒'] || 0, b = dragonTotals['異變'] || 0;
+dragonCntEl.textContent = '出現 ' + (a + b) + ' 次';
+dragonCntEl.title = '覺醒 ' + a + ' 次、異變 ' + b + ' 次（外掛重開後歸零）';
+}
 
         function cancelDragonFlow() {
           if (dragonFlowTimer) clearInterval(dragonFlowTimer);
@@ -5161,25 +5182,33 @@ updAbStatus('偵測到「' + label + '」，已按 ESC 並完全停止外掛；�
         };
 
         setInterval(function () {
-          var wantH = !!(cDragon && cDragon.checked);
-          var wantSnd = !!(cDragonSnd && cDragonSnd.checked);
-          if (!wantH && !wantSnd) return;
-          if (dragonFlowRunning || ouriFlowRunning) return;
-          var found = '';
-          try { found = findDragonTraceText(); } catch (_) {}
+var wantH = !!(cDragon && cDragon.checked);
+var wantSnd = !!(cDragonSnd && cDragonSnd.checked);
+dragonTick++;
+if (!wantH && !wantSnd && dragonTick % 2) return;   // 沒勾選時每 2 秒掃一次，只負責計數
+var list = [];
+try { list = scanDragonLines(); } catch (_) { return; }
+var cnt = {}, kinds = {}, texts = {};
+list.forEach(function (m) {
+var k = m.text.replace(/\d+/g, '#');
+cnt[k] = (cnt[k] || 0) + 1; kinds[k] = m.kind; texts[k] = m.text;
+});
+var inc = 0, incText = '';
+if (dragonAwakenInit) {
+Object.keys(cnt).forEach(function (k) {
+var add = cnt[k] - (dragonSeen[k] || 0);    // 同一句話畫面上的數量變多 = 又出現一次
+if (add > 0) { inc += add; incText = texts[k]; dragonTotals[kinds[k]] = (dragonTotals[kinds[k]] || 0) + add; }
+});
+}
+dragonSeen = cnt;
 dragonAwakenInit = true;
-          if (found) {
-            dragonAbsent = 0;
-            if (!dragonLatched) {            // 同一則訊息只觸發一次；消失約 8 秒後才會再偵測
-              dragonLatched = true;
-              if (wantSnd) playDragonSound();
-              if (wantH) startDragonTraceFlow(found);
-            }
-          } else if (dragonLatched) {
-            dragonAbsent++;
-            if (dragonAbsent >= 8) dragonLatched = false;
-          }
-        }, 1000);
+if (inc > 0) {
+updDragonCnt();
+if (dragonFlowRunning || ouriFlowRunning) return;
+if (wantSnd) playDragonSound();
+if (wantH) startDragonTraceFlow(incText);
+}
+}, 1000);
 
         function checkAutoBattleEntry() {
           var now = performance.now();
