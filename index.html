@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.24版</title>
+  <title>天堂1.1.25版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.24版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.25版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,13 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.24版 修改<span class="tag">最新</span></summary>
+        <summary>天堂1.1.25版 新增<span class="tag">最新</span></summary>
+        <ul>
+          <li>「自動點立即進入火龍窟」「自動點立即進入歐瑞」右邊各新增「進入 N 次」：外掛自動點進去、或你自己手動點「立即進入…」都會加 1，不管有沒有勾選；同一個選擇視窗重複點只算 1 次；只存在記憶體，外掛重開就歸零，只是顯示、不能手動修改。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.24版 修改</summary>
         <ul>
           <li>E 鍵新增秒數輸入框：可自己輸入「每幾秒按一次 E」（可輸入小數，最小 0.1 秒，預設 1 秒），會記住；正在按的時候改數字會立刻生效。「自動開始按 E」也使用這個秒數。</li>
         </ul>
@@ -764,7 +770,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.24版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.25版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -987,10 +993,12 @@
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#fde68a;">' +
                   '<input id="c-fire-cave" type="checkbox">' +
                   '<span>自動點「立即進入火龍窟」</span>' +
+'<span id="rift-cnt-fire" title="進入次數（外掛重開後歸零）" style="margin-left:auto;pointer-events:none;flex:none;font-size:11px;color:#fff;background:#b45309;border-radius:10px;padding:1px 8px;white-space:nowrap;">進入 0 次</span>' +
                 '</label>' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;">' +
                   '<input id="c-ouri" type="checkbox">' +
                   '<span>自動點「立即進入歐瑞」</span>' +
+'<span id="rift-cnt-ouri" title="進入次數（外掛重開後歸零）" style="margin-left:auto;pointer-events:none;flex:none;font-size:11px;color:#fff;background:#b45309;border-radius:10px;padding:1px 8px;white-space:nowrap;">進入 0 次</span>' +
                 '</label>' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;margin-left:18px;">' +
                   '<input id="c-ouri-h" type="checkbox" checked>' +
@@ -4666,8 +4674,35 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
 
       // 在火龍窟／歐瑞裡：不回村莊流程（販賣商、傳送師、選圖），只繼續打
       var inRift = false, riftStartAt = 0, riftResumed = false, riftWas = {};
-      function enterRift() {
-        if (inRift && performance.now() - riftStartAt < 8000) return;
+
+// ===== 進入次數（火龍窟／歐瑞）：不管有沒有勾選都計算；只存在記憶體，外掛重開就歸零 =====
+var riftTotals = { fire: 0, ouri: 0 }, riftCounted = { fire: false, ouri: false }, riftGone = { fire: 0, ouri: 0 };
+var riftCntEls = { fire: ui.querySelector('#rift-cnt-fire'), ouri: ui.querySelector('#rift-cnt-ouri') };
+function updRiftCnt() {
+['fire', 'ouri'].forEach(function (k) {
+if (riftCntEls[k]) riftCntEls[k].textContent = '進入 ' + riftTotals[k] + ' 次';
+});
+}
+// 同一個選擇視窗重複點（重試）只算 1 次；視窗消失約 3 秒後，下一次才會再算
+function countRift(kind) {
+if (!kind || riftCounted[kind]) return;
+riftCounted[kind] = true;
+riftGone[kind] = 0;
+riftTotals[kind]++;
+updRiftCnt();
+}
+setInterval(function () {
+['fire', 'ouri'].forEach(function (k) {
+if (!riftCounted[k]) return;
+var vis = false;
+try { vis = k === 'fire' ? isFireRiftScreen() : isOuriRiftScreen(); } catch (_) {}
+if (vis) riftGone[k] = 0; else if (++riftGone[k] >= 3) riftCounted[k] = false;
+});
+}, 1000);
+
+function enterRift(kind) {
+countRift(kind);
+if (inRift && performance.now() - riftStartAt < 8000) return;
         riftWas = { r: rMoveRunning, move: movePlay, e: ePlay };
         inRift = true; riftResumed = false; riftStartAt = performance.now();
         stopAutoEnterMovement();
@@ -4686,7 +4721,9 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
       }
       __listen(d, 'click', function (ev) {
         if (!ev.isTrusted || (ui && ui.contains(ev.target))) return;
-        if (/立即進入(火龍窟|歐瑞)/.test((ev.target.textContent || '').slice(0, 40))) enterRift();
+        var riftTx = (ev.target.textContent || '').slice(0, 40);
+if (/立即進入火龍窟/.test(riftTx)) enterRift('fire');
+else if (/立即進入歐瑞/.test(riftTx)) enterRift('ouri');
       }, true);
 
         // 「進入歐瑞」這幾個字若只是出現在地圖／活動介面上，不算歐瑞事件視窗；
@@ -4775,8 +4812,8 @@ function findOuriEnterButton() {
         });
 
         function startOuriHKeyFlow() {
-          if (ouriFlowRunning) return;
-        enterRift();
+if (ouriFlowRunning) return;
+enterRift('ouri');
           var doH = !!(cOuriH && cOuriH.checked);
           var doStop = !!(cOuriStop && cOuriStop.checked);
           if (!doH && !doStop) {
@@ -5374,8 +5411,8 @@ var ouriBtn = findOuriEnterButton();
             bannerActive = true;
             bannerCooldownUntil = now + 4500;
             battleGraceUntil = now + 4500;
-            enterRift();
-          clickElementRobust(fireBtn);
+enterRift('fire');
+clickElementRobust(fireBtn);
             battleAutoTriggered = false;
             resetAutoEnterState();
             if (movePlay) stopMove('已點立即進入火龍窟');
