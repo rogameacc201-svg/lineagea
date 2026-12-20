@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.23版</title>
+  <title>天堂1.1.24版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.23版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.24版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,13 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.23版 新增<span class="tag">最新</span></summary>
+        <summary>天堂1.1.24版 修改<span class="tag">最新</span></summary>
+        <ul>
+          <li>E 鍵新增秒數輸入框：可自己輸入「每幾秒按一次 E」（可輸入小數，最小 0.1 秒，預設 1 秒），會記住；正在按的時候改數字會立刻生效。「自動開始按 E」也使用這個秒數。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.23版 新增</summary>
         <ul>
           <li>龍事件音效下方新增「自訂鍵」：設定 1 個觸發鍵和最多 4 個動作鍵；勾選後，按下觸發鍵就會依序送出那幾個按鍵（每個間隔約 0.18 秒）。點輸入框後按鍵設定，Backspace／Delete 清除，設定會記住。觸發鍵本身不會再傳給遊戲；在外掛輸入框裡打字、或按住 Ctrl／Alt／Shift 時不會觸發。</li>
         </ul>
@@ -758,7 +764,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.23版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.24版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -883,13 +889,13 @@
                 '</div>' +
                 '<label style="display:flex;align-items:center;gap:6px;background:#1f2937;border:1px solid #374151;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;color:#e2e8f0;">' +
                   '<input id="c-ab-e" type="checkbox">' +
-                  '<span>自動開始按 E（每秒 1 次）</span>' +
+                  '<span>自動開始按 E（秒數在下方 E 鍵設定）</span>' +
                 '</label>' +
               '</div>' +
             '</div>' +
             '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
               '<div style="flex:1;min-width:0;background:#111827;border:1px solid #374151;border-radius:6px;padding:6px;">' +
-                '<div style="font-weight:bold;color:#38bdf8;font-size:11px;">E 鍵（每秒 1 次）</div>' +
+                '<div style="font-weight:bold;color:#38bdf8;font-size:11px;display:flex;align-items:center;gap:3px;flex-wrap:wrap;">E 鍵（每<input id="s-e-sec" type="number" min="0.1" max="3600" step="0.1" value="1" title="每幾秒按一次 E（最小 0.1）" style="width:46px;padding:1px 3px;background:#111827;color:#38bdf8;border:1px solid #4b5563;border-radius:4px;font-size:11px;font-weight:bold;">秒按 1 次）</div>' +
                 '<div id="e-st" style="font-size:11px;color:#9ca3af;margin:2px 0 5px;">已停止</div>' +
                 '<div style="display:flex;gap:4px;">' +
                   '<button id="b-e-ply" style="flex:1;padding:4px 2px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">開始</button>' +
@@ -5698,12 +5704,30 @@ if (eTapCount % 100 === 1) g155log('E鍵', '已按 ' + eTapCount + ' 次');
             eStEl.textContent = '畫面停止暫停中';
             eStEl.style.color = '#fbbf24';
           } else {
-            eStEl.textContent = '執行中 (每秒 1 次，已按 ' + eTapCount + ' 次)';
+            eStEl.textContent = '執行中 (每 ' + (getEMs() / 1000) + ' 秒 1 次，已按 ' + eTapCount + ' 次)';
             eStEl.style.color = '#4ade80';
           }
         }
 
-        var ePauseSince = 0, eTapCount = 0;
+        // ===== E 鍵間隔（秒）：可自己輸入，會記住 =====
+var sESec = $('s-e-sec');
+var E_SEC_K = 'ls_e_sec';
+function getEMs() {
+var v = parseFloat(sESec && sESec.value);
+if (!isFinite(v) || v < 0.1) v = 1;
+if (v > 3600) v = 3600;
+return Math.round(v * 1000);
+}
+try { var savedESec = localStorage.getItem(E_SEC_K); if (savedESec && sESec) sESec.value = savedESec; } catch (_) {}
+if (sESec) {
+sESec.addEventListener('change', function () {
+sESec.value = String(getEMs() / 1000);      // 不合法的數字改回合理值
+try { localStorage.setItem(E_SEC_K, sESec.value); } catch (_) {}
+if (ePlay) { clearETimer(); syncE(); }      // 正在按的話，立刻改用新的秒數
+});
+}
+
+var ePauseSince = 0, eTapCount = 0;
 function syncE() {
 if (ePlay) {
 if (!eTimer) {
@@ -5719,7 +5743,7 @@ if (!ePauseSince) ePauseSince = performance.now();
 else if (performance.now() - ePauseSince > 6000 && pSkl && !hasUpgradePromptText()) { pSkl = false; ePauseSince = 0; }
 }
 updEUI();
-}, 1000);
+}, getEMs());
 }
 } else {
 clearETimer();
