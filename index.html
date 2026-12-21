@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.25版</title>
+  <title>天堂1.1.26版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.25版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.26版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,15 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.25版 新增<span class="tag">最新</span></summary>
+        <summary>天堂1.1.26版 新增<span class="tag">最新</span></summary>
+        <ul>
+          <li>新增「啟用血盟小屋自動出戰」：出生點 (21,22)；整張地圖範圍 上(30,6)／右(32,36)／下(9,32)／左(9,9)；戰局傳送師 (14,11)；販賣商 (19,35)。</li>
+          <li>「啟用村莊自動出戰」與「啟用血盟小屋自動出戰」可分別勾選；兩個都勾時，依右上角座標自動判斷目前在哪裡並用該地點的座標；只勾一個，在另一個地點就不會自動出戰。</li>
+          <li>「重設」座標會回到目前所在地點的出生點。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.25版 新增</summary>
         <ul>
           <li>「自動點立即進入火龍窟」「自動點立即進入歐瑞」右邊各新增「進入 N 次」：外掛自動點進去、或你自己手動點「立即進入…」都會加 1，不管有沒有勾選；同一個選擇視窗重複點只算 1 次；只存在記憶體，外掛重開就歸零，只是顯示、不能手動修改。</li>
         </ul>
@@ -504,14 +512,21 @@
         var MAX_RATE = 10;
 
         // 有勾「販賣商」→ 傳送師站 (88,285)；沒勾 → (87,285)
-        var WAR_NPC_TARGET = {
-          name: '戰局傳送師',
-          get x() {
-            var sh = (typeof ui !== 'undefined' && ui) ? ui.querySelector('#c-ab-shop') : null;
-            return (sh && sh.checked) ? 88 : 87;
-          },
-          y: 285
-        };
+        var LOCS = {
+village: { name: '村莊', spawn: { x: 85, y: 302 }, shop: { x: 81, y: 284 },
+corners: [{ x: 105, y: 283 }, { x: 103, y: 313 }, { x: 65, y: 320 }, { x: 69, y: 283 }] },
+clan: { name: '血盟小屋', spawn: { x: 21, y: 22 }, shop: { x: 19, y: 35 }, war: { x: 14, y: 11 },
+corners: [{ x: 30, y: 6 }, { x: 32, y: 36 }, { x: 9, y: 32 }, { x: 9, y: 9 }] }
+};
+var WAR_NPC_TARGET = {
+name: '戰局傳送師',
+get x() {
+if (activeLoc() === 'clan') return LOCS.clan.war.x;
+var sh = (typeof ui !== 'undefined' && ui) ? ui.querySelector('#c-ab-shop') : null;
+return (sh && sh.checked) ? 88 : 87;
+},
+get y() { return activeLoc() === 'clan' ? LOCS.clan.war.y : 285; }
+};
         var DEFAULT_START_COORD = { x: 85, y: 302 };
         var DEFAULT_MS_PER_UNIT = 90;
 
@@ -647,7 +662,8 @@
             if (raw && typeof raw === 'object') {
               return {
                 enabled: !!raw.enabled,
-                autoNpc: raw.autoNpc !== undefined ? !!raw.autoNpc : true,
+enabledClan: !!raw.enabledClan,
+autoNpc: raw.autoNpc !== undefined ? !!raw.autoNpc : true,
                 autoShop: !!raw.autoShop,
                 curX: clampCoordNum(raw.curX, DEFAULT_START_COORD.x),
                 curY: clampCoordNum(raw.curY, DEFAULT_START_COORD.y),
@@ -668,8 +684,9 @@
             }
           } catch (_) {}
           return {
-            enabled: false,
-            autoNpc: true,
+enabled: false,
+enabledClan: false,
+autoNpc: true,
             autoShop: false,
             curX: DEFAULT_START_COORD.x,
             curY: DEFAULT_START_COORD.y,
@@ -770,7 +787,7 @@
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.25版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.26版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -782,7 +799,7 @@
           '<div id="m-bdy">' +
             '<div style="background:#111827;border:1px solid #f59e0b;border-radius:6px;padding:8px;margin-bottom:8px;">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">' +
-                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師 (有販賣商88,285／沒有87,285)</span>' +
+                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師（村莊 88/87,285｜血盟 14,11）</span>' +
                 '<div style="display:flex;gap:4px;">' +
                   '<button id="b-ab-go" type="button" style="padding:2px 7px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">戰局傳送師</button>' +
                   '<button id="b-ab-rst" type="button" style="padding:2px 6px;cursor:pointer;background:#475569;color:#fff;border:none;border-radius:4px;font-size:11px;">重設</button>' +
@@ -792,14 +809,19 @@
                 '<label style="display:flex;align-items:center;gap:6px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:5px 8px;cursor:pointer;font-size:12px;color:#fef3c7;font-weight:bold;">' +
                   '<input id="c-ab-en" type="checkbox">' +
                   '<span>啟用村莊自動出戰</span>' +
-                '</label>' +
+'</label>' +
+'<label style="display:flex;align-items:center;gap:6px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:5px 8px;cursor:pointer;font-size:12px;color:#fef3c7;font-weight:bold;margin-top:4px;">' +
+'<input id="c-ab-en-clan" type="checkbox">' +
+'<span>啟用血盟小屋自動出戰</span>' +
+'</label>' +
+'<div style="font-size:10px;color:#9ca3af;margin-top:3px;">兩個都可勾：依目前右上角座標，自動判斷在村莊或血盟小屋，並用該地點的座標出戰。</div>' +
               '</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#bae6fd;font-weight:bold;">' +
-                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (有販賣商88,285／沒有87,285)</span>' +
+                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (村莊 有販賣商88,285／沒有87,285；血盟 14,11)</span>' +
                 '</label>' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#fde68a;font-weight:bold;">' +
-                  '<input id="c-ab-shop" type="checkbox"><span>販賣商 (81,284)</span>' +
+                  '<input id="c-ab-shop" type="checkbox"><span>販賣商 (村莊 81,284；血盟 19,35)</span>' +
                 '</label>' +
               '</div>' +
               '<div style="background:#1f2937;border:1px solid #374151;border-radius:4px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:6px;">' +
@@ -1215,7 +1237,8 @@
         var bAddSk = $('b-add-sk'), bSkAll = $('b-sk-all'), bSkNone = $('b-sk-none'), skNameRows = $('sk-name-rows');
         var skClassLbl = $('sk-class-lbl');
         var classTabBtns = Array.from(ui.querySelectorAll('.cls-tab-btn'));
-        var cAbEn = $('c-ab-en'), cAbNpc = $('c-ab-npc'), bNpcWarTeleport = $('b-npc-war-teleport');
+        var cAbEnClan = $('c-ab-en-clan');
+var cAbEn = $('c-ab-en'), cAbNpc = $('c-ab-npc'), bNpcWarTeleport = $('b-npc-war-teleport');
         var iCurX = $('i-cur-x'), iCurY = $('i-cur-y'), iMsUnit = $('i-ms-unit'), vCoordDiff = $('v-coord-diff');
         var sAbDiff = $('s-ab-diff'), sAbMap = $('s-ab-map');
         var bRateDec = $('b-rate-dec'), bRateInc = $('b-rate-inc'), vRateVal = $('v-rate-val');
@@ -1266,6 +1289,7 @@
         }
 
         cAbEn.checked = abCfg.enabled;
+if (cAbEnClan) cAbEnClan.checked = !!abCfg.enabledClan;
         cAbNpc.checked = abCfg.autoNpc;
         var cAbShop = $('c-ab-shop');
         if (cAbShop) cAbShop.checked = !!abCfg.autoShop;
@@ -1305,7 +1329,8 @@
           currentDifficulty = sAbDiff.value || '普通';
           abCfg = {
             enabled: !!cAbEn.checked,
-            autoNpc: !!cAbNpc.checked,
+enabledClan: !!(cAbEnClan && cAbEnClan.checked),
+autoNpc: !!cAbNpc.checked,
             autoShop: !!(cAbShop && cAbShop.checked),
             curX: curPt.x,
             curY: curPt.y,
@@ -1420,13 +1445,13 @@ g155log('戰鬥', customText);
           var mCal = loadMapCal();
           var calNote = (mCal && mCal.length >= 2) ? ' [選圖已校]' : '';
           var cur = getCurrentCoordFromUI();
-          if (!cAbEn.checked) {
-            abSt.textContent = '目前 (' + cur.x + ',' + cur.y + ')→目標 (' + WAR_NPC_TARGET.x + ',' + WAR_NPC_TARGET.y + ')' + calNote;
+          if (!autoDepartOn()) {
+abSt.textContent = '目前 (' + cur.x + ',' + cur.y + ')→目標 (' + WAR_NPC_TARGET.x + ',' + WAR_NPC_TARGET.y + ')' + calNote;
             abSt.style.color = '#9ca3af';
             return;
           }
           if (battleAutoTriggered) {
-            abSt.textContent = '村莊出戰：已進戰鬥 [' + sAbMap.value + ' / ' + currentDifficulty + ' / ' + currentMobRate + '倍]';
+            abSt.textContent = LOCS[activeLoc()].name + '出戰：已進戰鬥 [' + sAbMap.value + ' / ' + currentDifficulty + ' / ' + currentMobRate + '倍]';
             abSt.style.color = '#4ade80';
             return;
           }
@@ -1449,7 +1474,7 @@ g155log('戰鬥', customText);
           });
         }
 
-        [cAbEn, cAbNpc, cAbShop, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cOuri, cClr].forEach(function (el) {
+        [cAbEn, cAbEnClan, cAbNpc, cAbShop, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cOuri, cClr].forEach(function (el) {
           if (el) {
             el.addEventListener('change', function () {
               if (el === cClr) {
@@ -1497,16 +1522,17 @@ g155log('戰鬥', customText);
           npcCalMode = false;
           mapCalStep = 0;
           mapCalTemp = [];
-          if (iCurX) iCurX.value = String(DEFAULT_START_COORD.x);
-          if (iCurY) iCurY.value = String(DEFAULT_START_COORD.y);
+          var spawnPt = LOCS[activeLoc()].spawn;
+if (iCurX) iCurX.value = String(spawnPt.x);
+if (iCurY) iCurY.value = String(spawnPt.y);
           if (iMsUnit) iMsUnit.value = String(DEFAULT_MS_PER_UNIT);
-          abCfg.curX = DEFAULT_START_COORD.x;
-          abCfg.curY = DEFAULT_START_COORD.y;
+          abCfg.curX = spawnPt.x;
+abCfg.curY = spawnPt.y;
           abCfg.msPerUnit = DEFAULT_MS_PER_UNIT;
           saveAutoBattleCfg(abCfg);
           updateCoordDiffBadge();
           try { localStorage.removeItem(MAP_CAL_K); } catch (_) {}
-          updAbStatus('已重設座標為 (' + DEFAULT_START_COORD.x + ',' + DEFAULT_START_COORD.y + ')', '#9ca3af');
+          updAbStatus('已重設座標為 (' + spawnPt.x + ',' + spawnPt.y + ')（' + LOCS[activeLoc()].name + '出生點）', '#9ca3af');
         };
 
         var walkPostSpaceTimer = null;
@@ -4157,23 +4183,50 @@ finishDepart(btnLabel, mapTarget, rateNum, want10k);
 }
 }
 
-        var VILLAGE_CORNERS = [
-          { x: 105, y: 283 }, { x: 103, y: 313 }, { x: 65, y: 320 }, { x: 69, y: 283 }
-        ];
-        var VILLAGE_UV = (function () {
-          var us = VILLAGE_CORNERS.map(function (c) { return c.x + c.y; });
-          var vs = VILLAGE_CORNERS.map(function (c) { return c.y - c.x; });
-          var m = 6;
-          return {
-            u0: Math.min.apply(null, us) - m, u1: Math.max.apply(null, us) + m,
-            v0: Math.min.apply(null, vs) - m, v1: Math.max.apply(null, vs) + m
-          };
-        })();
+        function locUV(key) {
+var cs = LOCS[key].corners;
+var us = cs.map(function (c) { return c.x + c.y; });
+var vs = cs.map(function (c) { return c.y - c.x; });
+var m = 6;
+return {
+u0: Math.min.apply(null, us) - m, u1: Math.max.apply(null, us) + m,
+v0: Math.min.apply(null, vs) - m, v1: Math.max.apply(null, vs) + m
+};
+}
+var LOC_UV = { village: locUV('village'), clan: locUV('clan') };
 
-        function isVillageCoord(x, y) {
-          var u = x + y, v = y - x;
-          return u >= VILLAGE_UV.u0 && u <= VILLAGE_UV.u1 && v >= VILLAGE_UV.v0 && v <= VILLAGE_UV.v1;
-        }
+// 座標是否落在某個地點（村莊／血盟小屋）的範圍內
+function inLoc(key, x, y) {
+var b = LOC_UV[key], u = x + y, v = y - x;
+return u >= b.u0 && u <= b.u1 && v >= b.v0 && v <= b.v1;
+}
+// 「在安全區（村莊或血盟小屋）」：原本所有判斷「是不是在村莊」的地方都用這個
+function isVillageCoord(x, y) {
+return inLoc('village', x, y) || inLoc('clan', x, y);
+}
+
+// 目前在哪個出發地點：優先看右上角座標；讀不到時，只勾一個就用那個
+var lastLoc = 'village', locCacheAt = 0;
+function activeLoc() {
+var nowT = Date.now();
+if (nowT - locCacheAt < 500) return lastLoc;
+locCacheAt = nowT;
+var onV = !!(typeof cAbEn !== 'undefined' && cAbEn && cAbEn.checked);
+var onC = !!(typeof cAbEnClan !== 'undefined' && cAbEnClan && cAbEnClan.checked);
+var rd = null;
+try { rd = readGameCoord(); } catch (_) {}
+if (rd) {
+if (inLoc('clan', rd.x, rd.y)) lastLoc = 'clan';
+else if (inLoc('village', rd.x, rd.y)) lastLoc = 'village';
+} else if (onC && !onV) lastLoc = 'clan';
+else if (onV && !onC) lastLoc = 'village';
+return lastLoc;
+}
+// 目前所在地點有沒有勾「自動出戰」
+function autoDepartOn() {
+var l = activeLoc();
+return l === 'clan' ? !!(cAbEnClan && cAbEnClan.checked) : !!(cAbEn && cAbEn.checked);
+}
 
         var COORD_RE_LIST = [
           /[xX]\s*[:：=]?\s*(\d{1,3})\s*[,，\s]*[yY]\s*[:：=]?\s*(\d{1,3})/,
@@ -4431,7 +4484,11 @@ finishDepart(btnLabel, mapTarget, rateNum, want10k);
         }, 1000);
 
         // ===== 販賣商 (81,284)：走過去 → 空白鍵 → 賣出物品 → 一鍵賣出已勾選 → ESC =====
-        var SHOP_NPC_TARGET = { name: '販賣商', x: 81, y: 284 };
+        var SHOP_NPC_TARGET = {
+name: '販賣商',
+get x() { return LOCS[activeLoc()].shop.x; },
+get y() { return LOCS[activeLoc()].shop.y; }
+};
         var shopStage = 'idle', shopStepAt = 0, shopTries = 0, shopSkip = false, shopArrived = false;
         var shopSeen = {}, shopSpaceTries = 0, shopRetry = 0, shopEscTries = 0, shopConfirmed = false;
 
@@ -4488,7 +4545,7 @@ if (blockedWhy) { abortVillageFlow(blockedWhy); return; }
             shopTries += 1;
             if (shopTries > 3) {
               shopSkip = true;
-              updAbStatus('販賣商：多次都走不到 (81,284)，這一輪略過', '#f87171');
+              updAbStatus('販賣商：多次都走不到 (' + SHOP_NPC_TARGET.x + ',' + SHOP_NPC_TARGET.y + ')，這一輪略過', '#f87171');
               return;
             }
             shopStage = 'walking';
@@ -5456,7 +5513,7 @@ clickElementRobust(fireBtn);
 
           if (inRift) { riftTick(now); return; }
 
-        if (cAbEn && cAbEn.checked && wantShopRoute() && !shopSkip && shopRouteBusy() && !battleAutoTriggered) {
+        if (autoDepartOn() && wantShopRoute() && !shopSkip && shopRouteBusy() && !battleAutoTriggered) {
             handleShopStep(now);
             return;
           }
@@ -5473,8 +5530,8 @@ clickElementRobust(fireBtn);
             modalOpenedAt = now;
             villageConfirmStreak = 0;
             battleDetectStreak = 0;
-            if (cAbEn && cAbEn.checked && !battleAutoTriggered) {
-              handleMapSelectModalStep(now);
+            if (autoDepartOn() && !battleAutoTriggered) {
+handleMapSelectModalStep(now);
             }
             return;
           } else if (wasModalOpen) {
@@ -5484,7 +5541,7 @@ clickElementRobust(fireBtn);
             battleAutoTriggered = false;
           }
 
-          if (cAbEn && cAbEn.checked && !battleAutoTriggered && mapCalStep === 0 && !movePlay && !ePlay) {
+          if (autoDepartOn() && !battleAutoTriggered && mapCalStep === 0 && !movePlay && !ePlay) {
             if (!findVisibleNodeByExactOrPartialText(['請選擇一項強化', '首領被擊敗'], 30, false)) {
               handleVillageWalkStep(now);
             }
@@ -5513,7 +5570,7 @@ clickElementRobust(fireBtn);
             if (!rMoveRunning) startRKeyMove();
           }
           var inBattle = inRift || getRCircleState() !== null;
-          if (cAbEn && cAbEn.checked && !inBattle) {
+          if (autoDepartOn() && !inBattle) {
             // 村莊自動出戰：走往戰局傳送師，出發後會依勾選自動開畫圈 / 按 E
             if (!walkSeqRunning) triggerWalkToWarNpc(true);
             return;
