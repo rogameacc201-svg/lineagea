@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.27版</title>
+  <title>天堂1.1.26版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.27版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.26版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,15 +223,7 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.27版 修正<span class="tag">最新</span></summary>
-        <ul>
-          <li>走向戰局傳送師／販賣商一律依右上角座標決定位置：不再用「計時盲走」。起點讀不到座標會重試 8 次，仍讀不到就停下並在狀態列列出右上角看到的文字。</li>
-          <li>讀右上角座標時，找不到會自動放寬搜尋範圍（血盟小屋的座標位置可能不同）。</li>
-          <li>被擋住（座標 1.5 秒沒變）時，改走垂直方向繞開再回頭看座標，最多 6 次；原本是卡住就直接停止。</li>
-        </ul>
-      </details>
-      <details>
-        <summary>天堂1.1.26版 新增</summary>
+        <summary>天堂1.1.26版 新增<span class="tag">最新</span></summary>
         <ul>
           <li>新增「啟用血盟小屋自動出戰」：出生點 (21,22)；整張地圖範圍 上(30,6)／右(32,36)／下(9,32)／左(9,9)；戰局傳送師 (14,11)；販賣商 (19,35)。</li>
           <li>「啟用村莊自動出戰」與「啟用血盟小屋自動出戰」可分別勾選；兩個都勾時，依右上角座標自動判斷目前在哪裡並用該地點的座標；只勾一個，在另一個地點就不會自動出戰。</li>
@@ -795,7 +787,7 @@ autoNpc: true,
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.27版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.26版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -4242,51 +4234,27 @@ return l === 'clan' ? !!(cAbEnClan && cAbEnClan.checked) : !!(cAbEn && cAbEn.che
         ];
 
         function scanDocForCoord(doc, win) {
-var vw = win.innerWidth || 1280, vh = win.innerHeight || 720;
-var nodes = doc.querySelectorAll('body *');
-function pass(relaxed) {
-var best = null;
-for (var i = 0; i < nodes.length; i++) {
-var el = nodes[i];
-if (ui && ui.contains(el)) continue;
-if (el.children && el.children.length > 3) continue;
-var txt = (el.textContent || '').trim();
-if (!txt || txt.length > 30) continue;
-var m = null;
-for (var k = 0; k < COORD_RE_LIST.length && !m; k++) m = COORD_RE_LIST[k].exec(txt);
-if (!m) continue;
-var r = el.getBoundingClientRect();
-if (r.width <= 0 || r.height <= 0) continue;
-if (relaxed) { if (r.left < vw * 0.3 || r.top > vh * 0.5) continue; }
-else if (r.left < vw * 0.5 || r.top > vh * 0.3) continue;
-var x = parseInt(m[1], 10), y = parseInt(m[2], 10);
-if (!isVillageCoord(x, y)) continue;
-if (!best || txt.length < best.len) best = { x: x, y: y, len: txt.length };
-}
-return best ? { x: best.x, y: best.y } : null;
-}
-return pass(false) || pass(true);
-}
-
-// 讀不到座標時，列出右上角看到的短文字，方便判斷是哪裡不對
-function coordDebugTexts() {
-var out = [];
-try {
-var vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
-var nodes = d.querySelectorAll('body *');
-for (var i = 0; i < nodes.length && out.length < 6; i++) {
-var el = nodes[i];
-if (ui && ui.contains(el)) continue;
-if (el.children && el.children.length > 3) continue;
-var t = (el.textContent || '').trim();
-if (!t || t.length > 24 || !/\d/.test(t)) continue;
-var r = el.getBoundingClientRect();
-if (r.width <= 0 || r.height <= 0 || r.left < vw * 0.5 || r.top > vh * 0.25) continue;
-if (out.indexOf(t) === -1) out.push(t);
-}
-} catch (_) {}
-return out.join(' | ');
-}
+          var vw = win.innerWidth || 1280, vh = win.innerHeight || 720;
+          var nodes = doc.querySelectorAll('body *');
+          var best = null;
+          for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (ui && ui.contains(el)) continue;
+            if (el.children && el.children.length > 3) continue;
+            var txt = (el.textContent || '').trim();
+            if (!txt || txt.length > 30) continue;
+            var m = null;
+            for (var k = 0; k < COORD_RE_LIST.length && !m; k++) m = COORD_RE_LIST[k].exec(txt);
+            if (!m) continue;
+            var r = el.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) continue;
+            if (r.left < vw * 0.5 || r.top > vh * 0.3) continue;
+            var x = parseInt(m[1], 10), y = parseInt(m[2], 10);
+            if (!isVillageCoord(x, y)) continue;
+            if (!best || txt.length < best.len) best = { x: x, y: y, len: txt.length };
+          }
+          return best ? { x: best.x, y: best.y } : null;
+        }
 
         function readGameCoord() {
           try {
@@ -4381,7 +4349,7 @@ return out.join(' | ');
           updateCoordDiffBadge();
 
           if (!isVillageCoord(curPt.x, curPt.y)) {
-            updAbStatus('目前座標 (' + curPt.x + ',' + curPt.y + ') 不在村莊／血盟小屋範圍內，請先回到其中一處再按', '#f87171');
+            updAbStatus('目前座標 (' + curPt.x + ',' + curPt.y + ') 不在村莊範圍內，請先回村莊再按', '#f87171');
             return;
           }
 
@@ -4418,9 +4386,9 @@ return out.join(' | ');
             var lastPos = { x: startRead.x, y: startRead.y };
             var lastMoveAt = t0;
             var prevAxis = null;
-var lostCount = 0;
-var stallCount = 0, detourUntil = 0;
-var tick = function () {
+            var lostCount = 0;
+
+            var tick = function () {
               autoEnterWalkTimer = null;
               if (!walkSeqRunning) { releaseKey(); return; }
               var now = performance.now();
@@ -4447,44 +4415,18 @@ var tick = function () {
                   return;
                 }
               }
-              // 正在繞開障礙：先照繞路的方向走一小段，再回頭看座標
-if (detourUntil) {
-if (now < detourUntil) {
-updAbStatus('繞開障礙中：目前 (' + lastPos.x + ',' + lastPos.y + ')', '#fbbf24');
-autoEnterWalkTimer = setTimeout(tick, TICK);
-return;
-}
-detourUntil = 0;
-releaseKey();
-lastMoveAt = now;
-}
-var pick = pickWalkKey(lastPos.x, lastPos.y, targetX, targetY, prevAxis);
-if (!pick.key) {
+              var pick = pickWalkKey(lastPos.x, lastPos.y, targetX, targetY, prevAxis);
+              if (!pick.key) {
                 releaseKey();
                 setCurCoordUI(lastPos.x, lastPos.y);
                 openSpaceAfterArrive('已走到 (' + lastPos.x + ',' + lastPos.y + ')，按空白鍵開「' + label + '」...');
                 return;
               }
               if (now - lastMoveAt > STALL_MS) {
-// 座標一直沒變 = 被擋住：改走垂直的方向繞一下，最多試 6 次
-stallCount++;
-if (stallCount > 6) {
-releaseKey(); walkSeqRunning = false; autoEnterStage = 'idle';
-updAbStatus('卡住了（停在 ' + lastPos.x + ',' + lastPos.y + '），繞了 6 次還是被擋住，已停止', '#f87171');
-return;
-}
-var side;
-if (pick.axis === 'u') side = pick.dv !== 0 && Math.abs(pick.dv) > 1 ? (pick.dv > 0 ? 'S' : 'W') : (stallCount % 2 ? 'S' : 'W');
-else side = pick.du !== 0 && Math.abs(pick.du) > 1 ? (pick.du > 0 ? 'D' : 'A') : (stallCount % 2 ? 'D' : 'A');
-if (stallCount > 2 && stallCount % 2 === 0) side = { S: 'W', W: 'S', D: 'A', A: 'D' }[side];   // 換邊繞
-releaseKey();
-pressKey(side);
-detourUntil = now + 700;
-lastMoveAt = now;
-updAbStatus('被擋住（停在 ' + lastPos.x + ',' + lastPos.y + '），改走' + WALK_KEYS[side].dir + '繞開（第 ' + stallCount + ' 次）', '#fbbf24');
-autoEnterWalkTimer = setTimeout(tick, TICK);
-return;
-}
+                releaseKey(); walkSeqRunning = false; autoEnterStage = 'idle';
+                updAbStatus('卡住了（停在 ' + lastPos.x + ',' + lastPos.y + '），可能被擋住，已停止', '#f87171');
+                return;
+              }
               prevAxis = pick.axis;
               pressKey(pick.key);
               updAbStatus('走往 (' + targetX + ',' + targetY + ')：目前 (' + lastPos.x + ',' + lastPos.y + ') ' + WALK_KEYS[pick.key].dir, '#38bdf8');
@@ -4495,7 +4437,42 @@ return;
             return;
           }
 
+          var msUnit = getMsPerUnitFromUI();
+          var du = (targetX + targetY) - (curPt.x + curPt.y);
+          var dv = (targetY - targetX) - (curPt.y - curPt.x);
+          var uSteps = Math.round(Math.abs(du) / 2);
+          var vSteps = Math.round(Math.abs(dv) / 2);
+          var uKey = du > 0 ? 'D' : 'A';
+          var vKey = dv > 0 ? 'S' : 'W';
+
+          function finishOpenLoop() {
+            releaseKey();
+            setCurCoordUI(targetX, targetY);
+            openSpaceAfterArrive('已走至 (' + targetX + ',' + targetY + ')（計時模式），按空白鍵開「' + label + '」...');
           }
+          function runV() {
+            if (!walkSeqRunning) return;
+            if (!vSteps) { finishOpenLoop(); return; }
+            updAbStatus('計時模式：' + WALK_KEYS[vKey].dir + ' ' + vSteps + ' 步 (' + (vSteps * msUnit / 1000).toFixed(2) + 's)', '#38bdf8');
+            pressKey(vKey);
+            upWalkTimer = setTimeout(function () {
+              upWalkTimer = null;
+              releaseKey();
+              finishOpenLoop();
+            }, Math.max(80, vSteps * msUnit));
+          }
+          if (uSteps) {
+            updAbStatus('計時模式：' + WALK_KEYS[uKey].dir + ' ' + uSteps + ' 步 (' + (uSteps * msUnit / 1000).toFixed(2) + 's)', '#fbbf24');
+            pressKey(uKey);
+            autoEnterWalkTimer = setTimeout(function () {
+              autoEnterWalkTimer = null;
+              releaseKey();
+              runV();
+            }, Math.max(80, uSteps * msUnit));
+          } else {
+            runV();
+          }
+        }
 
         var coordSyncTimer = setInterval(function () {
           if (!ui || !ui.isConnected) { clearInterval(coordSyncTimer); return; }
