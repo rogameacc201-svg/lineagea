@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.28版</title>
+  <title>天堂1.1.29版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.28版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.29版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,14 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.28版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.29版 新增<span class="tag">最新</span></summary>
+        <ul>
+          <li>賣東西防呆：每個階段（走向販賣商、賣出物品、一鍵賣出、確定、ESC）停太久沒動作就自動重試，連續卡 3 次就強制按 ESC 關閉商店並繼續下一步；商店視窗開著時不會再被「戰鬥中」的判斷中斷；關閉商店的 ESC 不再被擋。</li>
+          <li>面板最下方新增「自動登入」：可輸入遊戲帳號、密碼、選擇登入第 1～4 個角色。遊戲重新載入後會依序：點擊畫面進入 → 點「同意」→ 填帳密按「登錄」→ 點角色 → 點「確認」。帳密只記在這台電腦的瀏覽器裡，不會上傳；登入按 3 次還在登入畫面會暫停，避免帳密錯誤被鎖。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.28版 修正</summary>
         <ul>
           <li>修正外掛不會動：1.1.26 起讀右上角座標的範圍變大（加入血盟小屋）、1.1.27 又放寬搜尋，畫面上其他像「12,35」的數字會被誤認成座標，外掛以為還在村莊而不動。現在：平常只認右上角；放寬範圍只在「走向傳送師／販賣商」時才用；血盟小屋範圍的座標，文字必須幾乎就是座標才接受。</li>
           <li>每次開始移動（走向戰局傳送師、販賣商）前，自動先做一次「清座標」的座標部分（座標回到目前地點的出生點、重設每步時間）；不會刪除「校準選圖3點」的校準。</li>
@@ -802,7 +809,7 @@ autoNpc: true,
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.28版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.29版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -1106,7 +1113,20 @@ autoNpc: true,
             '<div style="margin-bottom:6px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-scr" type="checkbox"><span>遊戲畫面停止時自動暫停（較耗效能，預設關閉）</span></label></div>' +
             '<div style="margin-bottom:8px;font-size:12px;color:#cbd5e1;"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input id="c-skl" type="checkbox" checked><span>點技能/選卡暫停後接續</span></label></div>' +
 
-          '<button id="b-reload" type="button" title="重新整理目前的遊戲頁面（外掛需要重新載入）" style="display:block;width:100%;margin-top:4px;padding:6px 8px;cursor:pointer;background:#374151;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:12px;font-weight:bold;">重新整理遊戲</button>' +
+          '<div style="margin:8px 0 4px;padding:6px 8px;border:1px solid #38bdf8;border-radius:6px;background:rgba(56,189,248,.08);">' +
+'<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#bae6fd;font-weight:bold;">' +
+'<input id="c-login" type="checkbox"><span>自動登入（遊戲重新載入時，自動登入並選角色）</span></label>' +
+'<input id="i-login-user" type="text" autocomplete="off" placeholder="遊戲帳號" style="width:100%;box-sizing:border-box;margin-top:5px;padding:4px 6px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;">' +
+'<input id="i-login-pass" type="password" autocomplete="new-password" placeholder="遊戲密碼" style="width:100%;box-sizing:border-box;margin-top:4px;padding:4px 6px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;">' +
+'<div style="display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12px;color:#bae6fd;">登入角色：' +
+'<label style="cursor:pointer;"><input type="radio" name="login-char" value="1">1</label>' +
+'<label style="cursor:pointer;"><input type="radio" name="login-char" value="2">2</label>' +
+'<label style="cursor:pointer;"><input type="radio" name="login-char" value="3">3</label>' +
+'<label style="cursor:pointer;"><input type="radio" name="login-char" value="4">4</label>' +
+'<span style="font-size:10px;color:#9ca3af;">（第 1 頁由左到右）</span></div>' +
+'<div id="login-st" style="margin-top:4px;font-size:10px;color:#9ca3af;">帳號密碼只存在這台電腦的瀏覽器裡，不會上傳；沒勾選就不會動作。</div>' +
+'</div>' +
+'<button id="b-reload" type="button" title="重新整理目前的遊戲頁面（外掛需要重新載入）" style="display:block;width:100%;margin-top:4px;padding:6px 8px;cursor:pointer;background:#374151;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:12px;font-weight:bold;">重新整理遊戲</button>' +
           '</div>';
         (d.body || d.documentElement).appendChild(ui);
 
@@ -4565,6 +4585,7 @@ foc();
 function villageFlowBlocked() {
 try {
 if (isMapSelectModalOpen()) return '';
+if (shopStage !== 'idle' && shopStage !== 'done' && findVisibleNodeByExactOrPartialText(['一鍵賣出已勾選', '賣出物品', '購買物品'], 16, false)) return '';   // 商店視窗開著＝一定在村莊
 if (inRift) return '火龍窟／歐瑞中';
 if (isDeathOrSettlementScreen()) return '結算／火龍窟事件畫面';
 if (isOuriRiftScreen && isOuriRiftScreen()) return '歐瑞事件畫面';
@@ -4580,11 +4601,50 @@ clearWalkTimersOnly();
 updAbStatus('不跑村莊流程（不按 ESC）：' + why, '#fbbf24');
 }
 
+var shopStageSeen = '', shopStageAt = 0, shopStuck = 0;
+
+// 直接送出 ESC（關閉商店視窗用，不受「戰鬥中不按 ESC」的檢查影響）
+function pressEscRaw() {
+foc();
+sendKOnce({ type: 'keydown', key: 'Escape', code: 'Escape', keyCode: 27 });
+setTimeout(function () {
+sendKOnce({ type: 'keyup', key: 'Escape', code: 'Escape', keyCode: 27 });
+}, 50);
+}
+
 function handleShopStep(now) {
 if (userHalted) return;
 var blockedWhy = villageFlowBlocked();
 if (blockedWhy) { abortVillageFlow(blockedWhy); return; }
-          var delayMs = getClickDelayMs();
+var delayMs = getClickDelayMs();
+
+// ===== 防呆：同一個階段停太久沒進展 → 重試；再卡 → 強制關閉商店並繼續 =====
+if (shopStage !== shopStageSeen) { shopStageSeen = shopStage; shopStageAt = now; }
+var SHOP_LIMIT = { walking: 45000, opening: 14000, shop: 14000, sold: 9000, esc: 10000 };
+if (SHOP_LIMIT[shopStage] && now - shopStageAt > SHOP_LIMIT[shopStage]) {
+shopStuck++;
+shopStageAt = now;
+g155log('賣東西', '階段「' + shopStage + '」停太久沒動作（第 ' + shopStuck + ' 次），自動處理');
+var hasSellAll = findVisibleNodeByExactOrPartialText(['一鍵賣出已勾選'], 16, false);
+var hasSell = findVisibleNodeByExactOrPartialText(['賣出物品'], 8, true);
+if (shopStuck >= 3) {
+shopStage = 'esc'; shopStepAt = 0; shopEscTries = 0;
+updAbStatus('賣東西卡住 3 次，強制關閉商店並繼續下一步', '#f87171');
+} else if (hasSellAll) {
+shopStage = 'shop'; shopSeen = {}; shopStepAt = now; shopRetry = 0;
+updAbStatus('賣東西沒動作，重新點「一鍵賣出已勾選」（第 ' + shopStuck + ' 次）', '#fbbf24');
+} else if (hasSell) {
+shopStage = 'opening'; shopSeen = {}; shopStepAt = now; shopSpaceTries = 0;
+updAbStatus('賣東西沒動作，重新點「賣出物品」（第 ' + shopStuck + ' 次）', '#fbbf24');
+} else if (shopStage === 'walking') {
+shopStage = 'idle'; walkSeqRunning = false; clearWalkTimersOnly();
+updAbStatus('走向販賣商沒進展，重新開始（第 ' + shopStuck + ' 次）', '#fbbf24');
+} else {
+shopStage = 'esc'; shopStepAt = 0; shopEscTries = 0;
+updAbStatus('賣東西沒動作，按 ESC 關閉視窗後繼續（第 ' + shopStuck + ' 次）', '#fbbf24');
+}
+return;
+}
 
           if (shopStage === 'idle') {
             if (walkSeqRunning) return;
@@ -4692,13 +4752,14 @@ if (blockedWhy) { abortVillageFlow(blockedWhy); return; }
             var stillOpen = findVisibleNodeByExactOrPartialText(['一鍵賣出已勾選', '賣出物品', '購買物品'], 16, false);
             if ((!stillOpen && shopEscTries > 0) || shopEscTries >= 5) {
               shopStage = 'done';
-              autoEnterStage = 'idle';
-              updAbStatus('販賣商完成' + (wantWarRoute() ? '，接著走戰局傳送師...' : ''), '#4ade80');
+shopStuck = 0;
+autoEnterStage = 'idle';
+updAbStatus('販賣商完成' + (wantWarRoute() ? '，接著走戰局傳送師...' : ''), '#4ade80');
               return;
             }
             shopEscTries += 1;
-            shopStepAt = now;
-            tapEsc();
+shopStepAt = now;
+pressEscRaw();
             updAbStatus('販賣商：按 ESC 回到村莊畫面（第 ' + shopEscTries + ' 次）...', '#38bdf8');
           }
         }
@@ -5476,6 +5537,147 @@ if (ckeyMatch(e)) { e.preventDefault(); e.stopPropagation(); }
 }
 __listen(window, 'keydown', hCustomKey, true);
 __listen(window, 'keyup', hCustomKeyUp, true);
+
+
+// ===== 自動登入：點擊進入 → 同意 → 帳密＋登錄 → 選角色＋確認 =====
+var cLogin = ui.querySelector('#c-login');
+var iLoginUser = ui.querySelector('#i-login-user');
+var iLoginPass = ui.querySelector('#i-login-pass');
+var loginSt = ui.querySelector('#login-st');
+var loginRadios = Array.prototype.slice.call(ui.querySelectorAll('input[name="login-char"]'));
+var loginCfg = { on: false, user: '', pass: '', ch: 1 };
+var loginAttempts = [], loginCharTries = 0, loginCharAt = 0, loginConfirmAt = 0, loginLastLog = '';
+
+try {
+var sl = JSON.parse(localStorage.getItem('ls_login') || 'null');
+if (sl && typeof sl === 'object') {
+loginCfg.on = !!sl.on; loginCfg.user = String(sl.user || ''); loginCfg.pass = String(sl.pass || '');
+loginCfg.ch = Math.min(4, Math.max(1, parseInt(sl.ch, 10) || 1));
+}
+} catch (_) {}
+function loginSave() { try { localStorage.setItem('ls_login', JSON.stringify(loginCfg)); } catch (_) {} }
+function loginRender() {
+if (cLogin) cLogin.checked = loginCfg.on;
+if (iLoginUser) iLoginUser.value = loginCfg.user;
+if (iLoginPass) iLoginPass.value = loginCfg.pass;
+loginRadios.forEach(function (r) { r.checked = (parseInt(r.value, 10) === loginCfg.ch); });
+}
+function loginSay(t, color) {
+if (loginSt) { loginSt.textContent = t; loginSt.style.color = color || '#9ca3af'; }
+if (t !== loginLastLog) { loginLastLog = t; g155log('登入', t); }
+}
+loginRender();
+if (cLogin) cLogin.addEventListener('change', function () { loginCfg.on = cLogin.checked; loginSave(); });
+if (iLoginUser) iLoginUser.addEventListener('input', function () { loginCfg.user = iLoginUser.value; loginSave(); });
+if (iLoginPass) iLoginPass.addEventListener('input', function () { loginCfg.pass = iLoginPass.value; loginSave(); });
+loginRadios.forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { loginCfg.ch = parseInt(r.value, 10); loginSave(); } }); });
+
+function loginCompact(t) { return String(t || '').replace(/\s+/g, ''); }
+// 找文字（忽略空白）剛好等於指定字的、看得到的元素
+function loginFind(words, partial, maxLen) {
+var nodes = d.querySelectorAll('button, a, span, div, p, label, li, td, h1, h2, h3, b, strong');
+var best = null;
+for (var i = 0; i < nodes.length; i++) {
+var el = nodes[i];
+if (ui && ui.contains(el)) continue;
+var t = loginCompact(el.innerText || el.textContent);
+if (!t || t.length > (maxLen || 20)) continue;
+var ok = words.some(function (w) { return partial ? t.indexOf(w) !== -1 : t === w; });
+if (!ok || !isElementVisible(el)) continue;
+if (!best || t.length < best.len) best = { el: el, len: t.length };
+}
+return best ? best.el : null;
+}
+function loginClickAt(x, y) {
+var target = null;
+try { target = d.elementFromPoint(x, y); } catch (_) {}
+if (!target || (ui && ui.contains(target))) target = d.body;
+simulateRealMouseClick(target, x, y);
+}
+function loginSetVal(inp, v) {
+try {
+inp.focus();
+var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+desc.set.call(inp, v);
+inp.dispatchEvent(new Event('input', { bubbles: true }));
+inp.dispatchEvent(new Event('change', { bubbles: true }));
+} catch (_) { inp.value = v; }
+}
+function loginVisibleInputs() {
+return Array.prototype.slice.call(d.querySelectorAll('input')).filter(function (el) {
+return !(ui && ui.contains(el)) && el.type !== 'hidden' && el.type !== 'checkbox' && el.type !== 'radio' && isElementVisible(el);
+});
+}
+
+function loginTick() {
+if (!cLogin || !cLogin.checked) return;
+var now = Date.now();
+var vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+
+// 畫面4：選角色
+var chName = loginFind(['角色命名'], false, 12);
+var chDel = loginFind(['刪除角色'], false, 12);
+if (chName || chDel) {
+var box = null;
+for (var p = chName || chDel, k = 0; p && p !== d.body && k < 14; p = p.parentElement, k++) {
+var r = p.getBoundingClientRect();
+if (r.width >= 600 && r.height >= 450) { box = r; break; }
+}
+if (!box) box = { left: 0, top: 0, width: vw, height: vh };
+if (now - loginCharAt > 2500 && loginCharTries < 5) {
+loginCharTries++;
+loginCharAt = now;
+var fx = [0.131, 0.383, 0.634, 0.886][loginCfg.ch - 1];
+loginClickAt(box.left + box.width * fx, box.top + box.height * 0.27);
+loginConfirmAt = now + 900;
+loginSay('選角色：點第 ' + loginCfg.ch + ' 個（第 ' + loginCharTries + ' 次）', '#38bdf8');
+} else if (loginConfirmAt && now >= loginConfirmAt) {
+loginConfirmAt = 0;
+var okBtn = loginFind(['確認', '確定'], false, 6);
+if (okBtn) clickElementCenterReliable(okBtn);
+else loginClickAt(box.left + box.width * 0.26, box.top + box.height * 0.965);
+loginSay('選角色：點「確認」', '#38bdf8');
+} else if (loginCharTries >= 5 && now - loginCharAt > 6000) {
+loginSay('選角色重試 5 次仍在選角畫面，已停止（請手動選）', '#f87171');
+}
+return;
+}
+loginCharTries = 0;
+
+// 畫面3：輸入帳號密碼並按「登錄」
+var inputs = loginVisibleInputs();
+var passEl = inputs.filter(function (e) { return e.type === 'password'; })[0];
+if (passEl) {
+if (!loginCfg.user || !loginCfg.pass) { loginSay('在登入畫面，但還沒設定帳號或密碼', '#fbbf24'); return; }
+var userEl = inputs.filter(function (e) { return e !== passEl && ['text', 'email', 'tel', ''].indexOf(e.type) !== -1; })[0];
+if (userEl && userEl.value !== loginCfg.user) loginSetVal(userEl, loginCfg.user);
+if (passEl.value !== loginCfg.pass) loginSetVal(passEl, loginCfg.pass);
+loginAttempts = loginAttempts.filter(function (t) { return now - t < 90000; });
+if (loginAttempts.length >= 3) { loginSay('登入按了 3 次還在登入畫面，已暫停（可能帳密錯誤）', '#f87171'); return; }
+var btn = loginFind(['登錄', '登入'], false, 6);
+if (btn && (!loginAttempts.length || now - loginAttempts[loginAttempts.length - 1] > 6000)) {
+loginAttempts.push(now);
+clickElementCenterReliable(btn);
+loginSay('已填入帳密並按「登錄」（第 ' + loginAttempts.length + ' 次）', '#38bdf8');
+}
+return;
+}
+
+// 畫面2：專案聲明 → 同意
+if (loginFind(['智慧財產權公告', '專案聲明'], true, 40)) {
+var agree = loginFind(['同意'], false, 4);
+if (agree) { clickElementCenterReliable(agree); loginSay('已點「同意」', '#38bdf8'); }
+return;
+}
+
+// 畫面1：點擊畫面進入
+if (loginFind(['點擊畫面進入'], true, 12)) {
+loginClickAt(vw / 2, vh / 2);
+loginSay('已點擊畫面進入', '#38bdf8');
+return;
+}
+}
+setInterval(loginTick, 1200);
 
         function checkAutoBattleEntry() {
           var now = performance.now();
