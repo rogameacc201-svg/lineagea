@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.29版</title>
+  <title>天堂1.1.30版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.29版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.30版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,15 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.29版 新增<span class="tag">最新</span></summary>
+        <summary>天堂1.1.30版 修正<span class="tag">最新</span></summary>
+        <ul>
+          <li>自動登入防呆：填入帳密後，「點登錄按鈕」「在密碼欄按 Enter」「點登錄的大約位置」三種方式輪流試（每次間隔 5 秒、2 分鐘內最多 4 次，避免帳密錯誤被鎖）。</li>
+          <li>新增「外掛卡住 30 秒自動重新整理遊戲」：畫面、外掛階段、座標都沒變化滿 30 秒，就自動點「重新整理遊戲」；按了「完全停止」、分頁在背景、外掛沒有要做的動作時不會執行；重整後 3 分鐘內不會再自動重整。</li>
+          <li>血盟小屋不會走路：讀右上角座標更寬鬆（走路時會找整個畫面），戰鬥中則不把小數字誤當成血盟座標；「戰鬥中」的擋路判斷改成只有外掛自己在戰鬥時才生效。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.29版 新增</summary>
         <ul>
           <li>賣東西防呆：每個階段（走向販賣商、賣出物品、一鍵賣出、確定、ESC）停太久沒動作就自動重試，連續卡 3 次就強制按 ESC 關閉商店並繼續下一步；商店視窗開著時不會再被「戰鬥中」的判斷中斷；關閉商店的 ESC 不再被擋。</li>
           <li>面板最下方新增「自動登入」：可輸入遊戲帳號、密碼、選擇登入第 1～4 個角色。遊戲重新載入後會依序：點擊畫面進入 → 點「同意」→ 填帳密按「登錄」→ 點角色 → 點「確認」。帳密只記在這台電腦的瀏覽器裡，不會上傳；登入按 3 次還在登入畫面會暫停，避免帳密錯誤被鎖。</li>
@@ -809,7 +817,7 @@ autoNpc: true,
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.29版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.30版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -1125,6 +1133,11 @@ autoNpc: true,
 '<label style="cursor:pointer;"><input type="radio" name="login-char" value="4">4</label>' +
 '<span style="font-size:10px;color:#9ca3af;">（第 1 頁由左到右）</span></div>' +
 '<div id="login-st" style="margin-top:4px;font-size:10px;color:#9ca3af;">帳號密碼只存在這台電腦的瀏覽器裡，不會上傳；沒勾選就不會動作。</div>' +
+'</div>' +
+'<div style="margin:6px 0 4px;padding:6px 8px;border:1px solid #f87171;border-radius:6px;background:rgba(248,113,113,.08);">' +
+'<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:12px;color:#fecaca;">' +
+'<input id="c-wd" type="checkbox" style="margin-top:2px;"><span>外掛卡住 30 秒沒動作時，自動點「重新整理遊戲」（按了「完全停止」就不會執行）</span></label>' +
+'<div id="wd-st" style="margin-top:3px;font-size:10px;color:#9ca3af;">沒勾選就不會動作；重新整理後 3 分鐘內不會再自動重整。</div>' +
 '</div>' +
 '<button id="b-reload" type="button" title="重新整理目前的遊戲頁面（外掛需要重新載入）" style="display:block;width:100%;margin-top:4px;padding:6px 8px;cursor:pointer;background:#374151;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:12px;font-weight:bold;">重新整理遊戲</button>' +
           '</div>';
@@ -4271,7 +4284,7 @@ return l === 'clan' ? !!(cAbEnClan && cAbEnClan.checked) : !!(cAbEn && cAbEn.che
         function scanDocForCoord(doc, win) {
 var vw = win.innerWidth || 1280, vh = win.innerHeight || 720;
 var nodes = doc.querySelectorAll('body *');
-function pass(relaxed) {
+function pass(mode) {      // 0=右上角　1=放寬　2=整個畫面（只在走路時）
 var best = null;
 for (var i = 0; i < nodes.length; i++) {
 var el = nodes[i];
@@ -4284,16 +4297,17 @@ for (var k = 0; k < COORD_RE_LIST.length && !m; k++) m = COORD_RE_LIST[k].exec(t
 if (!m) continue;
 var r = el.getBoundingClientRect();
 if (r.width <= 0 || r.height <= 0) continue;
-if (relaxed) { if (r.left < vw * 0.3 || r.top > vh * 0.5) continue; }
+if (mode === 1) { if (r.left < vw * 0.3 || r.top > vh * 0.5) continue; }
+else if (mode === 2) { if (txt.length > 20 || m[0].length < txt.length * 0.4) continue; }
 else if (r.left < vw * 0.5 || r.top > vh * 0.3) continue;
 var x = parseInt(m[1], 10), y = parseInt(m[2], 10);
 if (!isVillageCoord(x, y)) continue;
-if (!inLoc('village', x, y) && m[0].length < txt.length * 0.5) continue;   // 血盟小屋：座標要佔文字的一半以上
+if (!inLoc('village', x, y) && (battleAutoTriggered || inRift)) continue;   // 戰鬥中不把小數字當成血盟小屋座標
 if (!best || txt.length < best.len) best = { x: x, y: y, len: txt.length };
 }
 return best ? { x: best.x, y: best.y } : null;
 }
-return pass(false) || (walkSeqRunning ? pass(true) : null);
+return pass(0) || (walkSeqRunning ? (pass(1) || pass(2)) : null);
 }
 
 // 讀不到座標時，列出右上角看到的短文字，方便判斷是哪裡不對
@@ -4590,7 +4604,7 @@ if (inRift) return '火龍窟／歐瑞中';
 if (isDeathOrSettlementScreen()) return '結算／火龍窟事件畫面';
 if (isOuriRiftScreen && isOuriRiftScreen()) return '歐瑞事件畫面';
 if (isFireRiftScreen && isFireRiftScreen()) return '火龍窟事件畫面';
-if (getRCircleState() !== null && !readGameCoord()) return '戰鬥中（有繞圈圖示、不在村莊座標）';
+if (getRCircleState() !== null && !readGameCoord() && (battleAutoTriggered || anyActive())) return '戰鬥中（有繞圈圖示、不在村莊座標）';
 } catch (_) {}
 return '';
 }
@@ -5546,6 +5560,7 @@ var iLoginPass = ui.querySelector('#i-login-pass');
 var loginSt = ui.querySelector('#login-st');
 var loginRadios = Array.prototype.slice.call(ui.querySelectorAll('input[name="login-char"]'));
 var loginCfg = { on: false, user: '', pass: '', ch: 1 };
+var loginFilledAt = 0;
 var loginAttempts = [], loginCharTries = 0, loginCharAt = 0, loginConfirmAt = 0, loginLastLog = '';
 
 try {
@@ -5603,6 +5618,15 @@ inp.dispatchEvent(new Event('input', { bubbles: true }));
 inp.dispatchEvent(new Event('change', { bubbles: true }));
 } catch (_) { inp.value = v; }
 }
+function loginPressEnter(el) {
+try {
+el.focus();
+['keydown', 'keypress', 'keyup'].forEach(function (t) {
+el.dispatchEvent(new KeyboardEvent(t, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+});
+} catch (_) {}
+try { if (el.form && el.form.requestSubmit) el.form.requestSubmit(); } catch (_) {}
+}
 function loginVisibleInputs() {
 return Array.prototype.slice.call(d.querySelectorAll('input')).filter(function (el) {
 return !(ui && ui.contains(el)) && el.type !== 'hidden' && el.type !== 'checkbox' && el.type !== 'radio' && isElementVisible(el);
@@ -5650,15 +5674,23 @@ var passEl = inputs.filter(function (e) { return e.type === 'password'; })[0];
 if (passEl) {
 if (!loginCfg.user || !loginCfg.pass) { loginSay('在登入畫面，但還沒設定帳號或密碼', '#fbbf24'); return; }
 var userEl = inputs.filter(function (e) { return e !== passEl && ['text', 'email', 'tel', ''].indexOf(e.type) !== -1; })[0];
-if (userEl && userEl.value !== loginCfg.user) loginSetVal(userEl, loginCfg.user);
-if (passEl.value !== loginCfg.pass) loginSetVal(passEl, loginCfg.pass);
-loginAttempts = loginAttempts.filter(function (t) { return now - t < 90000; });
-if (loginAttempts.length >= 3) { loginSay('登入按了 3 次還在登入畫面，已暫停（可能帳密錯誤）', '#f87171'); return; }
+if (userEl && userEl.value !== loginCfg.user) { loginSetVal(userEl, loginCfg.user); loginFilledAt = now; }
+if (passEl.value !== loginCfg.pass) { loginSetVal(passEl, loginCfg.pass); loginFilledAt = now; }
+loginAttempts = loginAttempts.filter(function (t) { return now - t < 120000; });
+if (loginAttempts.length >= 4) { loginSay('登入試了 4 次還在登入畫面，已暫停（可能帳密錯誤）', '#f87171'); return; }
+if (loginFilledAt && now - loginFilledAt < 800) return;      // 剛填完，等一下再按
 var btn = loginFind(['登錄', '登入'], false, 6);
-if (btn && (!loginAttempts.length || now - loginAttempts[loginAttempts.length - 1] > 6000)) {
+if (!loginAttempts.length || now - loginAttempts[loginAttempts.length - 1] > 5000) {
+// 防呆：按鈕、Enter 鍵、按鈕大約位置，三種方式輪流試
+var method = loginAttempts.length % 3, how = '';
 loginAttempts.push(now);
-clickElementCenterReliable(btn);
-loginSay('已填入帳密並按「登錄」（第 ' + loginAttempts.length + ' 次）', '#38bdf8');
+if (method === 0 && btn) { clickElementCenterReliable(btn); how = '點「登錄」按鈕'; }
+else if (method === 2 || (method === 0 && !btn)) {
+var pr = passEl.getBoundingClientRect();
+loginClickAt(pr.left + pr.width / 2 - pr.width * 1.15, pr.top + pr.height / 2 + pr.width * 0.45);
+how = '點「登錄」的大約位置';
+} else { loginPressEnter(passEl); how = '在密碼欄按 Enter'; }
+loginSay('已填入帳密，' + how + '（第 ' + loginAttempts.length + ' 次）', '#38bdf8');
 }
 return;
 }
@@ -5678,6 +5710,40 @@ return;
 }
 }
 setInterval(loginTick, 1200);
+
+
+// ===== 卡住 30 秒自動重新整理 =====
+var cWd = ui.querySelector('#c-wd');
+var wdSt = ui.querySelector('#wd-st');
+var wdLastSig = '', wdLastChangeAt = Date.now();
+try { if (cWd) cWd.checked = localStorage.getItem('ls_wd') === '1'; } catch (_) {}
+if (cWd) cWd.addEventListener('change', function () {
+try { localStorage.setItem('ls_wd', cWd.checked ? '1' : '0'); } catch (_) {}
+wdLastChangeAt = Date.now();
+});
+function wdSay(t, color) { if (wdSt) { wdSt.textContent = t; wdSt.style.color = color || '#9ca3af'; } }
+setInterval(function () {
+if (!cWd || !cWd.checked) { wdLastChangeAt = Date.now(); return; }
+var now = Date.now();
+// 按了「完全停止」、或分頁在背景（畫面不會更新）時，不判斷
+if (userHalted || d.hidden || d.visibilityState === 'hidden') { wdLastChangeAt = now; wdSay('目前不監看（已完全停止或畫面在背景）', '#9ca3af'); return; }
+var wantRun = anyActive() || autoDepartOn() || !!(cLogin && cLogin.checked);
+if (!wantRun) { wdLastChangeAt = now; wdSay('監看中：外掛目前沒有要做的動作', '#9ca3af'); return; }
+var coord = null;
+try { coord = readGameCoord(); } catch (_) {}
+var sig = [samp(), autoEnterStage, shopStage, mapSelectSeqStep, walkSeqRunning, battleAutoTriggered,
+coord ? coord.x + ',' + coord.y : '', loginAttempts.length, loginCharTries, eTapCount].join('|');
+if (sig !== wdLastSig) { wdLastSig = sig; wdLastChangeAt = now; wdSay('監看中：外掛正常', '#9ca3af'); return; }
+var stuckSec = Math.floor((now - wdLastChangeAt) / 1000);
+if (stuckSec < 30) { wdSay('監看中：已經 ' + stuckSec + ' 秒沒有變化', '#fbbf24'); return; }
+var last = 0;
+try { last = parseInt(localStorage.getItem('ls_wd_last') || '0', 10) || 0; } catch (_) {}
+if (now - last < 180000) { wdSay('卡住了，但 3 分鐘內剛重整過，先不再重整', '#f87171'); return; }
+try { localStorage.setItem('ls_wd_last', String(now)); } catch (_) {}
+g155log('防呆', '外掛卡住 ' + stuckSec + ' 秒，自動重新整理遊戲');
+wdSay('卡住 ' + stuckSec + ' 秒，自動重新整理遊戲...', '#f87171');
+if (bReload) bReload.click(); else window.location.reload();
+}, 3000);
 
         function checkAutoBattleEntry() {
           var now = performance.now();
