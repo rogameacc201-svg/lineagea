@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.30版</title>
+  <title>天堂1.1.31版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.30版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.31版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,13 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.30版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.31版 修正<span class="tag">最新</span></summary>
+        <ul>
+          <li>自動登入「選角色不會點」：選角畫面的判斷放寬（文字不必剛好只有「角色命名」，也認「刪除角色」「創立角色」）；找不到任何文字時，改成「剛按過登錄、登入畫面已消失」就當作在選角畫面；點角色的位置用三種版面推算方式輪流試（整個畫面寬度／文字所在視窗／依高度置中），「確認」找不到按鈕時也依同一種推算位置點下去；狀態列會顯示實際點的座標，方便回報。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.30版 修正</summary>
         <ul>
           <li>自動登入防呆：填入帳密後，「點登錄按鈕」「在密碼欄按 Enter」「點登錄的大約位置」三種方式輪流試（每次間隔 5 秒、2 分鐘內最多 4 次，避免帳密錯誤被鎖）。</li>
           <li>新增「外掛卡住 30 秒自動重新整理遊戲」：畫面、外掛階段、座標都沒變化滿 30 秒，就自動點「重新整理遊戲」；按了「完全停止」、分頁在背景、外掛沒有要做的動作時不會執行；重整後 3 分鐘內不會再自動重整。</li>
@@ -817,7 +823,7 @@ autoNpc: true,
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.30版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.31版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -5560,7 +5566,7 @@ var iLoginPass = ui.querySelector('#i-login-pass');
 var loginSt = ui.querySelector('#login-st');
 var loginRadios = Array.prototype.slice.call(ui.querySelectorAll('input[name="login-char"]'));
 var loginCfg = { on: false, user: '', pass: '', ch: 1 };
-var loginFilledAt = 0;
+var loginFilledAt = 0, loginNoTextTries = 0, loginConfirmPt = { l: 0, t: 0, w: 1280, h: 720 };
 var loginAttempts = [], loginCharTries = 0, loginCharAt = 0, loginConfirmAt = 0, loginLastLog = '';
 
 try {
@@ -5639,30 +5645,53 @@ var now = Date.now();
 var vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
 
 // 畫面4：選角色
-var chName = loginFind(['角色命名'], false, 12);
-var chDel = loginFind(['刪除角色'], false, 12);
-if (chName || chDel) {
-var box = null;
-for (var p = chName || chDel, k = 0; p && p !== d.body && k < 14; p = p.parentElement, k++) {
-var r = p.getBoundingClientRect();
-if (r.width >= 600 && r.height >= 450) { box = r; break; }
+var chText = loginFind(['角色命名', '刪除角色', '創立角色', '創建角色'], true, 16);
+var chNoText = false;
+if (!chText) {
+// 找不到文字時（這個畫面可能是畫在畫布上的圖）：剛按過登錄、登入畫面已消失、還讀不到遊戲座標，就當作在選角畫面
+var recentLogin = loginAttempts.length && now - loginAttempts[loginAttempts.length - 1] < 90000;
+var inGame = null;
+try { inGame = readGameCoord(); } catch (_) {}
+if (recentLogin && !loginVisibleInputs().length && !inGame && loginNoTextTries < 2 && !loginFind(['點擊畫面進入', '智慧財產權公告'], true, 40)) chNoText = true;
 }
-if (!box) box = { left: 0, top: 0, width: vw, height: vh };
-if (now - loginCharAt > 2500 && loginCharTries < 5) {
-loginCharTries++;
-loginCharAt = now;
-var fx = [0.131, 0.383, 0.634, 0.886][loginCfg.ch - 1];
-loginClickAt(box.left + box.width * fx, box.top + box.height * 0.27);
-loginConfirmAt = now + 900;
-loginSay('選角色：點第 ' + loginCfg.ch + ' 個（第 ' + loginCharTries + ' 次）', '#38bdf8');
-} else if (loginConfirmAt && now >= loginConfirmAt) {
+if (chText || chNoText) {
+var box = null;
+if (chText) {
+for (var p = chText, k = 0; p && p !== d.body && k < 14; p = p.parentElement, k++) {
+var r = p.getBoundingClientRect();
+if (r.width >= 600 && r.height >= 450) { box = { l: r.left, t: r.top, w: r.width, h: r.height }; break; }
+}
+}
+// 版面不確定，三種推算方式輪流試：整個畫面寬度／文字所在的視窗／依高度置中
+var pw = Math.min(vw, vh * 875 / 712);
+var models = [{ l: 0, t: 0, w: vw, h: vh }];
+if (box) models.push(box);
+models.push({ l: (vw - pw) / 2, t: 0, w: pw, h: vh });
+var maxTries = chText ? 6 : 2;
+var tries = chText ? loginCharTries : loginNoTextTries;
+var m = models[tries % models.length];
+if (loginConfirmAt && now >= loginConfirmAt) {
 loginConfirmAt = 0;
 var okBtn = loginFind(['確認', '確定'], false, 6);
-if (okBtn) clickElementCenterReliable(okBtn);
-else loginClickAt(box.left + box.width * 0.26, box.top + box.height * 0.965);
-loginSay('選角色：點「確認」', '#38bdf8');
-} else if (loginCharTries >= 5 && now - loginCharAt > 6000) {
-loginSay('選角色重試 5 次仍在選角畫面，已停止（請手動選）', '#f87171');
+if (okBtn) { clickElementCenterReliable(okBtn); loginSay('選角色：點「確認」按鈕', '#38bdf8'); }
+else {
+var cx = loginConfirmPt.l + loginConfirmPt.w * 0.26, cy = loginConfirmPt.t + loginConfirmPt.h * 0.965;
+loginClickAt(cx, cy);
+loginSay('選角色：點「確認」的大約位置 (' + Math.round(cx) + ',' + Math.round(cy) + ')', '#38bdf8');
+}
+return;
+}
+if (now - loginCharAt > 4000 && tries < maxTries) {
+if (chText) loginCharTries++; else loginNoTextTries++;
+loginCharAt = now;
+var fx = [0.131, 0.383, 0.634, 0.886][loginCfg.ch - 1];
+var px = m.l + m.w * fx, py = m.t + m.h * 0.27;
+loginClickAt(px, py);
+loginConfirmPt = m;
+loginConfirmAt = now + 900;
+loginSay('選角色：點第 ' + loginCfg.ch + ' 個 (' + Math.round(px) + ',' + Math.round(py) + ')，第 ' + (tries + 1) + ' 次' + (chText ? '' : '（找不到文字，依畫面推算）'), '#38bdf8');
+} else if (tries >= maxTries && now - loginCharAt > 6000) {
+loginSay('選角色試了 ' + maxTries + ' 次仍沒進去，已停止（請手動選）', '#f87171');
 }
 return;
 }
@@ -5672,6 +5701,7 @@ loginCharTries = 0;
 var inputs = loginVisibleInputs();
 var passEl = inputs.filter(function (e) { return e.type === 'password'; })[0];
 if (passEl) {
+loginNoTextTries = 0;
 if (!loginCfg.user || !loginCfg.pass) { loginSay('在登入畫面，但還沒設定帳號或密碼', '#fbbf24'); return; }
 var userEl = inputs.filter(function (e) { return e !== passEl && ['text', 'email', 'tel', ''].indexOf(e.type) !== -1; })[0];
 if (userEl && userEl.value !== loginCfg.user) { loginSetVal(userEl, loginCfg.user); loginFilledAt = now; }
