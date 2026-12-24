@@ -569,14 +569,22 @@ corners: [{ x: 105, y: 283 }, { x: 103, y: 313 }, { x: 65, y: 320 }, { x: 69, y:
 clan: { name: '血盟小屋', spawn: { x: 21, y: 22 }, shop: { x: 19, y: 35 }, war: { x: 14, y: 11 },
 corners: [{ x: 30, y: 6 }, { x: 32, y: 36 }, { x: 9, y: 32 }, { x: 9, y: 9 }] }
 };
+// 自訂 NPC 座標（空白＝使用預設值）
+var NPC_POS_K = 'ls_npc_pos';
+var npcPos = {};
+try { npcPos = JSON.parse(localStorage.getItem(NPC_POS_K) || '{}') || {}; } catch (_) {}
+function npcVal(key, def) {
+var v = parseInt(npcPos[key], 10);
+return isFinite(v) && v >= 0 ? v : def;
+}
 var WAR_NPC_TARGET = {
 name: '戰局傳送師',
 get x() {
-if (activeLoc() === 'clan') return LOCS.clan.war.x;
+if (activeLoc() === 'clan') return npcVal('clan-war-x', LOCS.clan.war.x);
 var sh = (typeof ui !== 'undefined' && ui) ? ui.querySelector('#c-ab-shop') : null;
-return (sh && sh.checked) ? 88 : 87;
+return npcVal('village-war-x', (sh && sh.checked) ? 88 : 87);
 },
-get y() { return activeLoc() === 'clan' ? LOCS.clan.war.y : 285; }
+get y() { return activeLoc() === 'clan' ? npcVal('clan-war-y', LOCS.clan.war.y) : npcVal('village-war-y', 285); }
 };
         var DEFAULT_START_COORD = { x: 85, y: 302 };
         var DEFAULT_MS_PER_UNIT = 90;
@@ -850,7 +858,7 @@ autoNpc: true,
           '<div id="m-bdy">' +
             '<div style="background:#111827;border:1px solid #f59e0b;border-radius:6px;padding:8px;margin-bottom:8px;">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">' +
-                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師（村莊 88/87,285｜血盟 14,11）</span>' +
+                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師</span>' +
                 '<div style="display:flex;gap:4px;">' +
                   '<button id="b-ab-go" type="button" style="padding:2px 7px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">戰局傳送師</button>' +
                   '<button id="b-ab-rst" type="button" style="padding:2px 6px;cursor:pointer;background:#475569;color:#fff;border:none;border-radius:4px;font-size:11px;">重設</button>' +
@@ -869,11 +877,18 @@ autoNpc: true,
               '</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#bae6fd;font-weight:bold;">' +
-                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (村莊 有販賣商88,285／沒有87,285；血盟 14,11)</span>' +
+                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師</span>' +
                 '</label>' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#fde68a;font-weight:bold;">' +
-                  '<input id="c-ab-shop" type="checkbox"><span>販賣商 (村莊 81,284；血盟 19,35)</span>' +
+                  '<input id="c-ab-shop" type="checkbox"><span>販賣商</span>' +
                 '</label>' +
+              '</div>' +
+              '<div style="background:#111827;border:1px solid #374151;border-radius:4px;padding:4px 6px;margin-bottom:6px;display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;align-items:center;font-size:11px;color:#cbd5e1;">' +
+              '<span>NPC 座標（空白＝預設）</span><span>X</span><span>Y</span>' +
+              '<span>村莊 傳送師</span><input id="i-pos-village-war-x" data-pos="village-war-x" type="number" min="0" placeholder="87／88" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;"><input id="i-pos-village-war-y" data-pos="village-war-y" type="number" min="0" placeholder="285" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;">' +
+              '<span>村莊 販賣商</span><input id="i-pos-village-shop-x" data-pos="village-shop-x" type="number" min="0" placeholder="81" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;"><input id="i-pos-village-shop-y" data-pos="village-shop-y" type="number" min="0" placeholder="284" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;">' +
+              '<span>血盟 傳送師</span><input id="i-pos-clan-war-x" data-pos="clan-war-x" type="number" min="0" placeholder="14" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;"><input id="i-pos-clan-war-y" data-pos="clan-war-y" type="number" min="0" placeholder="11" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;">' +
+              '<span>血盟 販賣商</span><input id="i-pos-clan-shop-x" data-pos="clan-shop-x" type="number" min="0" placeholder="19" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;"><input id="i-pos-clan-shop-y" data-pos="clan-shop-y" type="number" min="0" placeholder="35" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;">' +
               '</div>' +
               '<div style="background:#1f2937;border:1px solid #374151;border-radius:4px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:6px;">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;background:#111827;border:1px solid #374151;border-radius:4px;padding:4px 6px;">' +
@@ -983,10 +998,13 @@ autoNpc: true,
               '</div>' +
               '<div style="flex:1;min-width:0;background:#111827;border:1px solid #374151;border-radius:6px;padding:6px;">' +
                 '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-weight:bold;color:#f87171;font-size:11px;">' +
-                  '<input id="c-hp" type="checkbox"><span>血量低於一半就按</span>' +
+                  '<input id="c-hp" type="checkbox"><span>血量低於</span>' +
                 '</label>' +
+                  '<div style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;color:#f87171;">' +
+                    '<input id="i-hp-pct" type="number" min="1" max="100" style="width:52px;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px;"><span>% 就按</span>' +
+                  '</div>' +
                 '<div style="display:flex;align-items:center;gap:4px;margin:4px 0;">' +
-                  '<select id="s-hpkey" style="flex:1;min-width:0;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px;"><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11">F11</option><option value="F12">F12</option></select>' +
+                  '<input id="i-hpkey" type="text" readonly placeholder="點此後按鍵" title="點一下這格，再按想要的按鍵" style="flex:1;min-width:0;width:100%;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px;cursor:pointer;">' +
                   '<button id="b-hp-pick" title="點一下遊戲裡紅色血條，指定要偵測的血條" style="padding:3px 5px;cursor:pointer;background:#374151;color:#fff;border:none;border-radius:4px;font-size:11px;">點選血條</button>' +
                 '</div>' +
                 '<div id="hp-st" style="font-size:11px;color:#9ca3af;">血條：未偵測</div>' +
@@ -1361,6 +1379,14 @@ var cAbEn = $('c-ab-en'), cAbNpc = $('c-ab-npc'), bNpcWarTeleport = $('b-npc-war
 if (cAbEnClan) cAbEnClan.checked = !!abCfg.enabledClan;
         cAbNpc.checked = abCfg.autoNpc;
         var cAbShop = $('c-ab-shop');
+Array.prototype.forEach.call(ui.querySelectorAll('input[data-pos]'), function (el) {
+var key = el.getAttribute('data-pos');
+if (npcPos[key] !== undefined) el.value = npcPos[key];
+el.addEventListener('input', function () {
+if (el.value === '') delete npcPos[key]; else npcPos[key] = el.value;
+try { localStorage.setItem(NPC_POS_K, JSON.stringify(npcPos)); } catch (_) {}
+});
+});
         if (cAbShop) cAbShop.checked = !!abCfg.autoShop;
         sAbDiff.value = currentDifficulty;
         sAbMap.value = abCfg.mapName;
@@ -4624,8 +4650,8 @@ return;
         // ===== 販賣商 (81,284)：走過去 → 空白鍵 → 賣出物品 → 一鍵賣出已勾選 → ESC =====
         var SHOP_NPC_TARGET = {
 name: '販賣商',
-get x() { return LOCS[activeLoc()].shop.x; },
-get y() { return LOCS[activeLoc()].shop.y; }
+get x() { var k = activeLoc(); return npcVal(k + '-shop-x', LOCS[k].shop.x); },
+get y() { var k = activeLoc(); return npcVal(k + '-shop-y', LOCS[k].shop.y); }
 };
         var shopStage = 'idle', shopStepAt = 0, shopTries = 0, shopSkip = false, shopArrived = false;
         var shopSeen = {}, shopSpaceTries = 0, shopRetry = 0, shopEscTries = 0, shopConfirmed = false;
@@ -6348,14 +6374,40 @@ updEUI();
 
         // ===== 血量低於一半，自動按指定按鍵（只看紅色血條的長度，不讀數字）=====
         var HP_K = 'ls_hp_cfg';
-        var hpCfg = { on: false, key: 'F5', sel: '' };
+        var hpCfg = { on: false, key: 'F5', code: 'F5', keyCode: 116, pct: 50, sel: '' };
         try { Object.assign(hpCfg, JSON.parse(localStorage.getItem(HP_K) || '{}')); } catch (_) {}
         function saveHpCfg() { try { localStorage.setItem(HP_K, JSON.stringify(hpCfg)); } catch (_) {} }
-        var cHp = $('c-hp'), sHpKey = $('s-hpkey'), hpSt = $('hp-st'), bHpPick = $('b-hp-pick');
+        var cHp = $('c-hp'), iHpKey = $('i-hpkey'), iHpPct = $('i-hp-pct'), hpSt = $('hp-st'), bHpPick = $('b-hp-pick');
         cHp.checked = !!hpCfg.on;
-        sHpKey.value = hpCfg.key || 'F5';
+        // 舊設定只存了 F 鍵名稱，補上 code / keyCode
+        var fm = /^F(\d+)$/.exec(hpCfg.key);
+        if (fm) { hpCfg.code = hpCfg.key; hpCfg.keyCode = 111 + (+fm[1]); }
+        function hpKeyName() { return ckeyLabel({ key: hpCfg.key, code: hpCfg.code }); }
+        function hpLimit() {
+          var p = parseInt(hpCfg.pct, 10);
+          return (p >= 1 && p <= 100 ? p : 50) / 100;
+        }
+        iHpKey.value = hpKeyName();
+        iHpPct.value = Math.round(hpLimit() * 100);
         cHp.onchange = function () { hpCfg.on = cHp.checked; saveHpCfg(); hpLowSince = 0; };
-        sHpKey.onchange = function () { hpCfg.key = sHpKey.value; saveHpCfg(); };
+        iHpPct.oninput = function () {
+          var p = parseInt(iHpPct.value, 10);
+          if (p >= 1 && p <= 100) { hpCfg.pct = p; saveHpCfg(); hpLowSince = 0; }
+        };
+        iHpPct.onblur = function () { iHpPct.value = Math.round(hpLimit() * 100); };
+        // 掛在 window 上，F5 被面板攔截時也能設定得到
+        __listen(window, 'keydown', function (e) {
+          if (e.target !== iHpKey || !e.isTrusted) return;
+          if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'F3', 'F4'].indexOf(e.key) !== -1) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.key !== 'Escape') {
+            hpCfg.key = e.key; hpCfg.code = e.code; hpCfg.keyCode = e.keyCode;
+            iHpKey.value = hpKeyName();
+            saveHpCfg();
+          }
+          iHpKey.blur();
+        }, true);
 
         var hpFill = null, hpLastFind = 0, hpLowCount = 0, hpLastPress = 0, hpPicking = false;
 
@@ -6450,9 +6502,7 @@ updEUI();
         }
 
         function pressHpKey() {
-          var m = /^F(\d+)$/.exec(hpCfg.key || 'F5');
-          var n = m ? +m[1] : 5;
-          var e = { key: 'F' + n, code: 'F' + n, keyCode: 111 + n };
+          var e = { key: hpCfg.key, code: hpCfg.code, keyCode: hpCfg.keyCode };
           foc();
           sendKOnce({ type: 'keydown', key: e.key, code: e.code, keyCode: e.keyCode });
           setTimeout(function () { sendKOnce({ type: 'keyup', key: e.key, code: e.code, keyCode: e.keyCode }); }, 50);
@@ -6462,10 +6512,10 @@ updEUI();
           if (r === null) { hpSt.textContent = '血條：找不到（戰鬥中才有）'; hpSt.style.color = '#9ca3af'; return; }
           var pct = Math.round(r * 100);
           hpSt.textContent = '血條 ' + pct + '%' + (cHp.checked ? (userHalted ? '（已停止）' : '') : '（未啟用）');
-          hpSt.style.color = r < 0.5 ? '#f87171' : '#4ade80';
+          hpSt.style.color = r < hpLimit() ? '#f87171' : '#4ade80';
         }
 
-        // 低於 50% 連續 0.3 秒就按；之後如果還是低於 50%，每隔 1 秒再按一次
+        // 低於設定 % 連續 0.3 秒就按；之後如果還是低於，每隔 1 秒再按一次
         var hpLowSince = 0, hpUiAt = 0;
         setInterval(function () {
           var r;
@@ -6473,7 +6523,7 @@ updEUI();
           var now = performance.now();
           if (now - hpUiAt > 300) { hpUiAt = now; updHpUI(r); }
           if (!hpCfg.on || userHalted || r === null) { hpLowSince = 0; return; }
-          if (r >= 0.5) { hpLowSince = 0; return; }
+          if (r >= hpLimit()) { hpLowSince = 0; return; }
           if (!hpLowSince) hpLowSince = now;
           if (now - hpLowSince >= 300 && now - hpLastPress >= 1000) {
             hpLastPress = now;
