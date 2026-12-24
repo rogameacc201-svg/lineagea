@@ -1114,6 +1114,13 @@ autoNpc: true,
                 '<div id="dragon-snd-st" style="margin-top:3px;font-size:10px;color:#9ca3af;">音效：預設（獅子王）</div>' +
                 '<input id="f-dragon-snd" type="file" accept="audio/*" style="display:none;">' +
               '</div>' +
+              '<div style="margin:6px 0;padding:6px 8px;border:1px solid #ef4444;border-radius:6px;background:rgba(239,68,68,.08);">' +
+                '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#fca5a5;">' +
+                  '<input id="c-xmas" type="checkbox" style="margin-top:2px;">' +
+                  '<span style="flex:1;">畫面出現紅字「守護聖誕樹」時，播放音效、按 ESC 並完全停止外掛</span>' +
+                  '<span id="xmas-cnt" style="flex:none;font-size:11px;color:#fff;background:#b91c1c;border-radius:10px;padding:2px 8px;white-space:nowrap;">出現 0 次</span>' +
+                '</label>' +
+              '</div>' +
 '<div style="margin:6px 0;padding:6px 8px;border:1px solid #a78bfa;border-radius:6px;background:rgba(167,139,250,.08);">' +
 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#ddd6fe;">' +
 '<input id="c-ckey" type="checkbox">' +
@@ -5195,7 +5202,7 @@ var dragonFlowRunning = false, dragonFlowTimer = null, dragonLatched = false, dr
           });
         }
 
-        function scanDragonLines() {
+        function scanDragonLines(lineRe) {
 var matches = [];
 var roots = collectAllSearchableRoots();
 for (var rIdx = 0; rIdx < roots.length; rIdx++) {
@@ -5210,7 +5217,7 @@ if (!raw || raw.length > 240) continue;      // 龍的訊息很長（約 70 字�
 var hit = null;
 raw.split('\n').forEach(function (ln) {
 ln = ln.trim();
-if (!hit) { var m = DRAGON_AWAKEN_RE.exec(ln); if (m) hit = { text: ln.slice(0, 60), kind: m[1] }; }
+if (!hit) { var m = (lineRe || DRAGON_AWAKEN_RE).exec(ln); if (m) hit = { text: ln.slice(0, 60), kind: m[1] }; }
 });
 if (!hit || !isElementVisible(el)) continue;
 matches.push({ el: el, text: hit.text, kind: hit.kind });
@@ -5505,6 +5512,48 @@ if (dragonFlowRunning || ouriFlowRunning) return;
 if (wantSnd) playDragonSound();
 if (wantH) startDragonTraceFlow(incText);
 }
+}, 1000);
+
+
+// ===== 活動：守護聖誕樹（音效沿用龍事件選的音效檔）=====
+var XMAS_RE = /^[\s\u2000-\u2BFF\uFE0F\u200D\uD800-\uDFFF]{0,6}【?\s*(守護聖誕樹)/;   // 要在行首：一般聊天開頭是 [一般] 之類，不會觸發
+var cXmas = ui.querySelector('#c-xmas');
+var xmasCntEl = ui.querySelector('#xmas-cnt');
+var xmasSeen = {}, xmasInit = false, xmasTotal = 0, xmasTick = 0;   // 外掛剛開啟時畫面上已經有的舊訊息不算
+try { if (cXmas) cXmas.checked = localStorage.getItem('ls_xmas') === '1'; } catch (_) {}
+if (cXmas) cXmas.addEventListener('change', function () {
+try { localStorage.setItem('ls_xmas', cXmas.checked ? '1' : '0'); } catch (_) {}
+if (cXmas.checked) getDragonCtx();   // 先啟用瀏覽器音效
+});
+// 「守護聖誕樹」那幾個字要是紅色（含遊戲用的淺紅）才算
+function xmasIsRed(el) {
+var w = d.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+while ((n = w.nextNode())) {
+if (!/守護|聖誕/.test(n.nodeValue)) continue;
+var c = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(window.getComputedStyle(n.parentElement).color);
+if (!c) continue;
+var r = +c[1], g = +c[2], b = +c[3];
+return r >= 190 && r - g >= 60 && r - b >= 60 && g - b <= 60;
+}
+return false;
+}
+setInterval(function () {
+var want = !!(cXmas && cXmas.checked);
+xmasTick++;
+if (!want && xmasTick % 2) return;
+var list = [];
+try { list = scanDragonLines(XMAS_RE).filter(function (m) { return xmasIsRed(m.el); }); } catch (_) { return; }
+var cnt = {}, add = 0;
+list.forEach(function (m) { var k = m.text.replace(/\d+/g, '#'); cnt[k] = (cnt[k] || 0) + 1; });
+if (xmasInit) Object.keys(cnt).forEach(function (k) { add += Math.max(0, cnt[k] - (xmasSeen[k] || 0)); });
+xmasSeen = cnt;
+xmasInit = true;
+if (!add) return;
+xmasTotal += add;
+if (xmasCntEl) xmasCntEl.textContent = '出現 ' + xmasTotal + ' 次';
+if (!want || dragonFlowRunning || ouriFlowRunning) return;
+playDragonSound();
+startDragonTraceFlow('守護聖誕樹');
 }, 1000);
 
 
