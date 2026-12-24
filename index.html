@@ -565,9 +565,7 @@
         // 有勾「販賣商」→ 傳送師站 (88,285)；沒勾 → (87,285)
         var LOCS = {
 village: { name: '村莊', spawn: { x: 85, y: 302 }, shop: { x: 81, y: 284 },
-corners: [{ x: 105, y: 283 }, { x: 103, y: 313 }, { x: 65, y: 320 }, { x: 69, y: 283 }] },
-clan: { name: '血盟小屋', spawn: { x: 21, y: 22 }, shop: { x: 19, y: 35 }, war: { x: 14, y: 11 },
-corners: [{ x: 30, y: 6 }, { x: 32, y: 36 }, { x: 9, y: 32 }, { x: 9, y: 9 }] }
+corners: [{ x: 105, y: 283 }, { x: 103, y: 313 }, { x: 65, y: 320 }, { x: 69, y: 283 }] }
 };
 // 自訂 NPC 座標（空白＝使用預設值）
 var NPC_POS_K = 'ls_npc_pos';
@@ -580,11 +578,10 @@ return isFinite(v) && v >= 0 ? v : def;
 var WAR_NPC_TARGET = {
 name: '戰局傳送師',
 get x() {
-if (activeLoc() === 'clan') return npcVal('clan-war-x', LOCS.clan.war.x);
 var sh = (typeof ui !== 'undefined' && ui) ? ui.querySelector('#c-ab-shop') : null;
 return npcVal('village-war-x', (sh && sh.checked) ? 88 : 87);
 },
-get y() { return activeLoc() === 'clan' ? npcVal('clan-war-y', LOCS.clan.war.y) : npcVal('village-war-y', 285); }
+get y() { return npcVal('village-war-y', 285); }
 };
         var DEFAULT_START_COORD = { x: 85, y: 302 };
         var DEFAULT_MS_PER_UNIT = 90;
@@ -869,11 +866,6 @@ autoNpc: true,
                   '<input id="c-ab-en" type="checkbox">' +
                   '<span>啟用村莊自動出戰</span>' +
 '</label>' +
-'<label style="display:flex;align-items:center;gap:6px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:5px 8px;cursor:pointer;font-size:12px;color:#fef3c7;font-weight:bold;margin-top:4px;">' +
-'<input id="c-ab-en-clan" type="checkbox">' +
-'<span>啟用血盟小屋自動出戰</span>' +
-'</label>' +
-'<div style="font-size:10px;color:#9ca3af;margin-top:3px;">兩個都可勾：依目前右上角座標，自動判斷在村莊或血盟小屋，並用該地點的座標出戰。</div>' +
               '</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#bae6fd;font-weight:bold;">' +
@@ -887,8 +879,6 @@ autoNpc: true,
               '<span>NPC 座標（空白＝預設）</span><span>X</span><span>Y</span>' +
               '<span>村莊 傳送師</span><input id="i-pos-village-war-x" data-pos="village-war-x" type="number" min="0" placeholder="87／88" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;"><input id="i-pos-village-war-y" data-pos="village-war-y" type="number" min="0" placeholder="285" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;">' +
               '<span>村莊 販賣商</span><input id="i-pos-village-shop-x" data-pos="village-shop-x" type="number" min="0" placeholder="81" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;"><input id="i-pos-village-shop-y" data-pos="village-shop-y" type="number" min="0" placeholder="284" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;">' +
-              '<span>血盟 傳送師</span><input id="i-pos-clan-war-x" data-pos="clan-war-x" type="number" min="0" placeholder="14" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;"><input id="i-pos-clan-war-y" data-pos="clan-war-y" type="number" min="0" placeholder="11" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;">' +
-              '<span>血盟 販賣商</span><input id="i-pos-clan-shop-x" data-pos="clan-shop-x" type="number" min="0" placeholder="19" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;"><input id="i-pos-clan-shop-y" data-pos="clan-shop-y" type="number" min="0" placeholder="35" style="width:100%;min-width:0;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:2px 4px;">' +
               '</div>' +
               '<div style="background:#1f2937;border:1px solid #374151;border-radius:4px;padding:6px 8px;margin-bottom:6px;display:flex;flex-direction:column;gap:6px;">' +
                 '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;background:#111827;border:1px solid #374151;border-radius:4px;padding:4px 6px;">' +
@@ -1324,7 +1314,6 @@ autoNpc: true,
         var bAddSk = $('b-add-sk'), bSkAll = $('b-sk-all'), bSkNone = $('b-sk-none'), skNameRows = $('sk-name-rows');
         var skClassLbl = $('sk-class-lbl');
         var classTabBtns = Array.from(ui.querySelectorAll('.cls-tab-btn'));
-        var cAbEnClan = $('c-ab-en-clan');
 var cAbEn = $('c-ab-en'), cAbNpc = $('c-ab-npc'), bNpcWarTeleport = $('b-npc-war-teleport');
         var iCurX = $('i-cur-x'), iCurY = $('i-cur-y'), iMsUnit = $('i-ms-unit'), vCoordDiff = $('v-coord-diff');
         var sAbDiff = $('s-ab-diff'), sAbMap = $('s-ab-map');
@@ -1376,7 +1365,6 @@ var cAbEn = $('c-ab-en'), cAbNpc = $('c-ab-npc'), bNpcWarTeleport = $('b-npc-war
         }
 
         cAbEn.checked = abCfg.enabled;
-if (cAbEnClan) cAbEnClan.checked = !!abCfg.enabledClan;
         cAbNpc.checked = abCfg.autoNpc;
         var cAbShop = $('c-ab-shop');
 Array.prototype.forEach.call(ui.querySelectorAll('input[data-pos]'), function (el) {
@@ -1424,7 +1412,6 @@ try { localStorage.setItem(NPC_POS_K, JSON.stringify(npcPos)); } catch (_) {}
           currentDifficulty = sAbDiff.value || '普通';
           abCfg = {
             enabled: !!cAbEn.checked,
-enabledClan: !!(cAbEnClan && cAbEnClan.checked),
 autoNpc: !!cAbNpc.checked,
             autoShop: !!(cAbShop && cAbShop.checked),
             curX: curPt.x,
@@ -1569,7 +1556,7 @@ abSt.textContent = '目前 (' + cur.x + ',' + cur.y + ')→目標 (' + WAR_NPC_T
           });
         }
 
-        [cAbEn, cAbEnClan, cAbNpc, cAbShop, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cOuri, cClr].forEach(function (el) {
+        [cAbEn, cAbNpc, cAbShop, sAbDiff, sAbMap, cAb10k, cAb100k, cAbSpr, sAbSec, cAbE, cFireCave, cGiveupVillage, cOuri, cClr].forEach(function (el) {
           if (el) {
             el.addEventListener('change', function () {
               if (el === cClr) {
@@ -4290,7 +4277,7 @@ u0: Math.min.apply(null, us) - m, u1: Math.max.apply(null, us) + m,
 v0: Math.min.apply(null, vs) - m, v1: Math.max.apply(null, vs) + m
 };
 }
-var LOC_UV = { village: locUV('village'), clan: locUV('clan') };
+var LOC_UV = { village: locUV('village') };
 
 // 座標是否落在某個地點（村莊／血盟小屋）的範圍內
 function inLoc(key, x, y) {
@@ -4299,32 +4286,19 @@ return u >= b.u0 && u <= b.u1 && v >= b.v0 && v <= b.v1;
 }
 // 「在安全區（村莊或血盟小屋）」：原本所有判斷「是不是在村莊」的地方都用這個
 function isVillageCoord(x, y) {
-return inLoc('village', x, y) || inLoc('clan', x, y);
+return inLoc('village', x, y);
 }
 
 // 目前在哪個出發地點：優先看右上角座標；讀不到時，只勾一個就用那個
 var lastLoc = 'village', locCacheAt = 0;
 var lastCoordSeenAt = 0, coordIgnoreBattle = false;   // 最近一次讀到座標的時間／是否忽略「戰鬥中」的排除
 function activeLoc() {
-var nowT = Date.now();
-if (nowT - locCacheAt < 500) return lastLoc;
-locCacheAt = nowT;
-var onV = !!(typeof cAbEn !== 'undefined' && cAbEn && cAbEn.checked);
-var onC = !!(typeof cAbEnClan !== 'undefined' && cAbEnClan && cAbEnClan.checked);
-var rd = null;
-try { rd = readGameCoord(); } catch (_) {}
-if (rd) {
-if (inLoc('clan', rd.x, rd.y)) lastLoc = 'clan';
-else if (inLoc('village', rd.x, rd.y)) lastLoc = 'village';
-} else if (onC && !onV) lastLoc = 'clan';
-else if (onV && !onC) lastLoc = 'village';
 return lastLoc;
 }
 // 目前所在地點有沒有勾「自動出戰」
 function autoDepartOn() {
 if (typeof loginBusy === 'function' && loginBusy()) return false;     // 自動登入進行中，先不動作
-var l = activeLoc();
-return l === 'clan' ? !!(cAbEnClan && cAbEnClan.checked) : !!(cAbEn && cAbEn.checked);
+return !!(cAbEn && cAbEn.checked);
 }
 
         var COORD_RE_LIST = [
@@ -4352,7 +4326,7 @@ if (mode === 1) { if (r.left < vw * 0.3 || r.top > vh * 0.5) continue; }
 else if (mode === 2) { if (txt.length > 20 || m[0].length < txt.length * 0.4) continue; }
 else if (r.left < vw * 0.5 || r.top > vh * 0.3) continue;
 var x = parseInt(m[1], 10), y = parseInt(m[2], 10);
-var okRegion = isVillageCoord(x, y) || (walkSeqRunning && lastLoc === 'clan' && x <= 70 && y <= 70);   // 走路中、在血盟小屋：座標範圍放寬
+var okRegion = isVillageCoord(x, y);
 if (!okRegion) continue;
 if (!inLoc('village', x, y) && (battleAutoTriggered || inRift) && !coordIgnoreBattle) continue;   // 戰鬥中不把小數字當成血盟小屋座標
 var isV = inLoc('village', x, y);
@@ -4522,7 +4496,7 @@ setCurCoordUI(startRead.x, startRead.y);
 updateCoordDiffBadge();
 
           if (!isVillageCoord(curPt.x, curPt.y)) {
-            updAbStatus('目前座標 (' + curPt.x + ',' + curPt.y + ') 不在村莊／血盟小屋範圍內，請先回到其中一處再按', '#f87171');
+            updAbStatus('目前座標 (' + curPt.x + ',' + curPt.y + ') 不在村莊範圍內，請先回到村莊再按', '#f87171');
             return;
           }
 
@@ -4719,7 +4693,7 @@ var delayMs = getClickDelayMs();
 
 // ===== 防呆：同一個階段停太久沒進展 → 重試；再卡 → 強制關閉商店並繼續 =====
 if (shopStage !== shopStageSeen) { shopStageSeen = shopStage; shopStageAt = now; }
-var SHOP_LIMIT = { walking: 45000, opening: 14000, shop: 14000, sold: 9000, esc: 10000 };
+var SHOP_LIMIT = { walking: 45000, opening: 14000, shop: 14000, sold: delayMs + 9000, esc: 10000 };
 if (SHOP_LIMIT[shopStage] && now - shopStageAt > SHOP_LIMIT[shopStage]) {
 shopStuck++;
 shopStageAt = now;
@@ -4833,43 +4807,9 @@ shopConfirmed = false;
           }
 
           if (shopStage === 'sold') {
-if (now - shopStepAt < 800) return;
-var confirmBtn = findVisibleNodeByExactOrPartialText(['確定', '確認'], 6, true);
-if (!shopConfirmed) {
-if (confirmBtn) {
-shopConfirmed = true;
-shopConfirmAt = now;
-clickElementRobust(confirmBtn);
-shopStepAt = now;
-updAbStatus('販賣商：點「確定」...', '#38bdf8');
-return;
-}
-// 還沒出現「確定」視窗：一鍵賣出可能沒按到 → 重點（最多 3 次）
-var saBtn = findVisibleNodeByExactOrPartialText(SELL_ALL_WORDS, 20, false);
-if (now - shopSoldAt > 2500 && saBtn && shopSellClicks < 3) {
-shopSellClicks++;
-shopSoldAt = now;
-shopStepAt = now;
-if (shopSellClicks === 2) clickElementCenterReliable(saBtn); else clickElementRobust(saBtn);
-updAbStatus('販賣商：沒出現確定視窗，重點「一鍵賣出」（第 ' + shopSellClicks + ' 次）', '#fbbf24');
-return;
-}
-if (now - shopSoldAt > 8000) {
+// 沒有確認視窗：稍等一下讓賣出完成，直接按 ESC 離開
+if (now - shopStepAt < Math.max(800, delayMs)) return;
 shopStage = 'esc'; shopStepAt = 0; shopEscTries = 0;
-updAbStatus('販賣商：一直沒出現確定視窗（可能沒東西可賣），關閉視窗繼續', '#fbbf24');
-return;
-}
-updAbStatus('販賣商：等待確定視窗...', '#fbbf24');
-return;
-}
-// 已點過「確定」：等確定視窗消失，再關商店（最多等 4 秒；還在的話補點一次）
-if (confirmBtn && now - shopConfirmAt < 4000) {
-if (now - shopStepAt > 1500) { clickElementCenterReliable(confirmBtn); shopStepAt = now; }
-return;
-}
-shopStage = 'esc';
-shopStepAt = 0;
-shopEscTries = 0;
 return;
 }
 
@@ -5712,7 +5652,7 @@ var t = loginCompact(el.innerText || el.textContent);
 if (!t || t.length > (maxLen || 20)) continue;
 var ok = words.some(function (w) { return partial ? t.indexOf(w) !== -1 : t === w; });
 if (!ok || !isElementVisible(el)) continue;
-if (!best || t.length < best.len) best = { el: el, len: t.length };
+if (!best || t.length < best.len || (t.length === best.len && best.el.contains(el))) best = { el: el, len: t.length };
 }
 return best ? best.el : null;
 }
@@ -5747,49 +5687,60 @@ return !(ui && ui.contains(el)) && el.type !== 'hidden' && el.type !== 'checkbox
 }
 
 var loginPhase = 'idle', loginLastActAt = 0, loginCharAttempt = 0, loginAttemptAt = 0, loginFailed = false;
-var loginConfirmDue = 0, loginConfirmModel = null, loginConfirmMethod = 0, loginAssumed = false;
+var loginAssumed = false, loginNeedVillage = false, loginVillageSeen = 0;
 function loginInGame() { try { return !!readGameCoord() || getRCircleState() !== null; } catch (_) { return false; } }
 // 登入流程進行中：外掛其他自動動作（走向傳送師、出戰…）先不要動
 function loginBusy() {
+if (cLogin && cLogin.checked && loginNeedVillage) return true;   // 登入後，還沒確認進村莊
 return !!(cLogin && cLogin.checked) && !loginFailed && ['enter', 'agree', 'login', 'char'].indexOf(loginPhase) !== -1 && Date.now() - loginLastActAt < 120000;
 }
-function loginKeyEnter() {
-foc();
-sendKOnce({ type: 'keydown', key: 'Enter', code: 'Enter', keyCode: 13 });
-setTimeout(function () { sendKOnce({ type: 'keyup', key: 'Enter', code: 'Enter', keyCode: 13 }); }, 60);
+function loginDoubleClick(x, y) {
+loginClickAt(x, y);
+setTimeout(function () {
+loginClickAt(x, y);
+setTimeout(function () {
+var t = d.elementFromPoint(x, y);
+if (!t || (ui && ui.contains(t))) return;
+t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, composed: true, view: window, detail: 2, clientX: x, clientY: y }));
+}, 60);
+}, 150);
 }
-
 function loginTick() {
-if (!cLogin || !cLogin.checked) { loginPhase = 'idle'; return; }
+if (!cLogin || !cLogin.checked) { loginPhase = 'idle'; loginNeedVillage = false; loginVillageSeen = 0; return; }
 var now = Date.now();
 var vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
 
 var chText = loginFind(['角色命名', '刪除角色', '創立角色', '創建角色'], true, 16);
 var inputs = loginVisibleInputs();
 var passEl = inputs.filter(function (e) { return e.type === 'password'; })[0];
-var scAgree = (!chText && !passEl) ? loginFind(['智慧財產權公告', '專案聲明'], true, 40) : null;
+var agreeBtn = chText ? null : loginFind(['同意並繼續'], false, 6);
+if (agreeBtn) {
+var ar = agreeBtn.getBoundingClientRect();
+var hitEl = d.elementFromPoint(ar.left + ar.width / 2, ar.top + ar.height / 2);
+if (hitEl && !(ui && ui.contains(hitEl)) && !agreeBtn.contains(hitEl) && !hitEl.contains(agreeBtn)) agreeBtn = null;   // 被蓋住＝聲明已經關掉
+}
+var scAgree = agreeBtn || ((!chText && !passEl) ? loginFind(['智慧財產權聲明', '智慧財產權公告', '專案聲明'], true, 40) : null);
 var scEnter = (!chText && !passEl && !scAgree) ? loginFind(['點擊畫面進入'], true, 12) : null;
 
 if (chText) { loginPhase = 'char'; loginAssumed = false; loginLastActAt = now; }
-else if (passEl) { loginPhase = 'login'; loginLastActAt = now; loginCharAttempt = 0; loginFailed = false; loginConfirmDue = 0; }
+else if (passEl && !scAgree) { loginPhase = 'login'; loginLastActAt = now; loginCharAttempt = 0; loginFailed = false; }
 else if (scAgree) { loginPhase = 'agree'; loginLastActAt = now; }
 else if (scEnter) { loginPhase = 'enter'; loginLastActAt = now; }
 else {
-// 沒有任何登入畫面：已進遊戲就結束；剛按過登錄就當作在選角畫面（畫面可能是圖）
-if (loginInGame()) {
-if (loginPhase !== 'ingame' && loginPhase !== 'idle') loginSay('已進入遊戲，自動登入完成', '#4ade80');
-loginPhase = 'ingame'; loginCharAttempt = 0; loginFailed = false;
+// 沒有任何登入畫面：確定在村莊（連續讀到 2 次座標）或已在戰鬥中，才算完成
+var vc = null, fighting = false;
+try { vc = readGameCoord(); fighting = getRCircleState() !== null; } catch (_) {}
+loginVillageSeen = (vc && isVillageCoord(vc.x, vc.y)) ? loginVillageSeen + 1 : 0;
+if (loginVillageSeen >= 2 || fighting) {
+if (loginPhase !== 'ingame' && loginPhase !== 'idle') loginSay(fighting ? '已進入遊戲（戰鬥中），自動登入完成' : '已確認進入村莊，自動登入完成', '#4ade80');
+loginPhase = 'ingame'; loginNeedVillage = false; loginCharAttempt = 0; loginFailed = false;
 return;
 }
+if (loginVillageSeen) return;
 if (loginPhase === 'login' && loginAttempts.length && now - loginAttempts[loginAttempts.length - 1] < 120000) { loginPhase = 'char'; loginAssumed = true; loginLastActAt = now; }
-// 選角畫面（文字）已經消失、但還讀不到座標：多半是在載入，等最多 20 秒，不再亂點
-if (loginPhase === 'char' && !loginAssumed) {
-if (now - loginAttemptAt < 20000) { loginSay('選角畫面已消失，等待進入遊戲...', '#38bdf8'); return; }
-loginPhase = 'ingame';
-loginSay('選角畫面已消失，視為已進入遊戲', '#4ade80');
-return;
+if (loginPhase === 'char' && !loginAssumed) { loginSay('選角畫面已消失，等待確認進入村莊...', '#38bdf8'); return; }
 }
-}
+if (chText || (passEl && !scAgree)) { loginNeedVillage = true; loginVillageSeen = 0; }
 
 // ---- 畫面1：點擊畫面進入 ----
 if (loginPhase === 'enter' && scEnter) {
@@ -5799,7 +5750,7 @@ return;
 }
 // ---- 畫面2：同意 ----
 if (loginPhase === 'agree' && scAgree) {
-var agree = loginFind(['同意'], false, 4);
+var agree = agreeBtn || loginFind(['同意'], false, 4);
 if (agree) { clickElementCenterReliable(agree); loginSay('步驟2/4：已點「同意」，等待登入畫面...', '#38bdf8'); }
 else loginSay('步驟2/4：看到聲明畫面，但找不到「同意」按鈕', '#fbbf24');
 return;
@@ -5813,21 +5764,21 @@ if (passEl.value !== loginCfg.pass) { loginSetVal(passEl, loginCfg.pass); loginF
 loginAttempts = loginAttempts.filter(function (t) { return now - t < 120000; });
 if (loginAttempts.length >= 4) { loginSay('步驟3/4：登入試了 4 次還在登入畫面，已暫停（可能帳密錯誤）', '#f87171'); return; }
 if (loginFilledAt && now - loginFilledAt < 800) return;
-var btn = loginFind(['登錄', '登入'], false, 6);
+var btn = loginFind(['登入遊戲', '登錄', '登入'], false, 6);
 if (!loginAttempts.length || now - loginAttempts[loginAttempts.length - 1] > 5000) {
 var method = loginAttempts.length % 3, how = '';
 loginAttempts.push(now);
 if (method === 0 && btn) { clickElementCenterReliable(btn); how = '點「登錄」按鈕'; }
 else if (method === 2 || (method === 0 && !btn)) {
 var pr = passEl.getBoundingClientRect();
-loginClickAt(pr.left + pr.width / 2 - pr.width * 1.15, pr.top + pr.height / 2 + pr.width * 0.45);
+loginClickAt(pr.left + pr.width / 2 - pr.width * 0.08, pr.top + pr.height / 2 + pr.width * 0.22);
 how = '點「登錄」的大約位置';
 } else { loginPressEnter(passEl); how = '在密碼欄按 Enter'; }
 loginSay('步驟3/4：已填入帳密，' + how + '（第 ' + loginAttempts.length + ' 次），等待進入選角畫面...', '#38bdf8');
 }
 return;
 }
-// ---- 畫面4：選角色 → 確認 → 確認真的進到遊戲才算完成 ----
+// ---- 畫面4：點兩下角色 → 確定進村莊才算完成 ----
 if (loginPhase === 'char' && !loginFailed) {
 var box = null;
 if (chText) {
@@ -5842,20 +5793,7 @@ if (box) models.push(box);
 models.push({ l: (vw - pw) / 2, t: 0, w: pw, h: vh });
 var maxAttempts = loginAssumed ? 3 : 8;
 
-if (loginConfirmDue) {
-if (now < loginConfirmDue) return;
-loginConfirmDue = 0;
-var cm = loginConfirmModel, meth = loginConfirmMethod;
-var okBtn = loginFind(['確認', '確定'], false, 6);
-var posY = [0.966, 0.93, 0.90][Math.min(2, Math.max(0, meth === 2 ? 1 : (meth === 3 ? 2 : 0)))];
-var cx = cm.l + cm.w * 0.263, cy = cm.t + cm.h * posY;
-if (meth === 1) { loginKeyEnter(); loginSay('步驟4/4：按 Enter 確認（第 ' + loginCharAttempt + ' 次）', '#38bdf8'); }
-else if (meth === 0 && okBtn) { clickElementCenterReliable(okBtn); loginSay('步驟4/4：點「確認」按鈕（第 ' + loginCharAttempt + ' 次）', '#38bdf8'); }
-else { loginClickAt(cx, cy); loginSay('步驟4/4：點「確認」的大約位置 (' + Math.round(cx) + ',' + Math.round(cy) + ')（第 ' + loginCharAttempt + ' 次）', '#38bdf8'); }
-loginAttemptAt = now;
-return;
-}
-// 上一輪確認後要等 6 秒，還在選角畫面才進下一輪（驗證，不是按了就當作成功）
+// 點兩下角色後要等 6 秒，還在選角畫面才進下一輪（驗證，不是按了就當作成功）
 if (now - loginAttemptAt < 6000) return;
 if (loginCharAttempt >= maxAttempts) {
 loginFailed = true;
@@ -5866,12 +5804,9 @@ loginCharAttempt++;
 var m = models[(loginCharAttempt - 1) % models.length];
 var fx = [0.131, 0.383, 0.634, 0.886][loginCfg.ch - 1];
 var px = m.l + m.w * fx, py = m.t + m.h * 0.27;
-loginClickAt(px, py);
-loginConfirmModel = m;
-loginConfirmMethod = (loginCharAttempt - 1) % 4;
-loginConfirmDue = now + 900;
+loginDoubleClick(px, py);
 loginAttemptAt = now;
-loginSay('步驟4/4：點第 ' + loginCfg.ch + ' 個角色 (' + Math.round(px) + ',' + Math.round(py) + ')，第 ' + loginCharAttempt + ' 次' + (loginAssumed ? '（找不到文字，依畫面推算）' : ''), '#38bdf8');
+loginSay('步驟4/4：點兩下第 ' + loginCfg.ch + ' 個角色 (' + Math.round(px) + ',' + Math.round(py) + ')，第 ' + loginCharAttempt + ' 次' + (loginAssumed ? '（找不到文字，依畫面推算）' : ''), '#38bdf8');
 return;
 }
 }
