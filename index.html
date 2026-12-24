@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.32版</title>
+  <title>天堂1.1.33版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.32版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.33版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,13 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.32版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.33版 修正<span class="tag">最新</span></summary>
+        <ul>
+          <li>修正血盟小屋（以及任何讀不到右上角座標的地方）按了沒反應、狀態列只剩「目前座標→傳送師→地圖」：走向傳送師時若讀不到座標，程式會卡在「走路中」卻什麼都沒做（1.1.27 起的錯誤）。現在讀不到會重試 8 次，仍讀不到就停下來，狀態列顯示「讀不到右上角座標」以及畫面上半部看到的數字文字，並隔 8 秒再試。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>天堂1.1.32版 修正</summary>
         <ul>
           <li>自動登入改成「一步一步走、每步驗證」：點擊進入 → 同意 → 帳密＋登錄 → 選角色＋確認，每一步都等下一個畫面真的出現才繼續；選角色按「確認」後要等 6 秒，還在選角畫面就換另一種方式重試（按鈕／Enter／不同位置），最多 8 次；要偵測到真的進入遊戲才算完成。登入進行中，外掛其他自動動作（走向傳送師、出戰）會先暫停。</li>
           <li>賣東西：「一鍵賣出」點完 2.5 秒沒出現確定視窗就重點（最多 3 次）；點過確定後，等確定視窗消失才關商店；「一鍵賣出」文字也接受只有「一鍵賣出」。</li>
@@ -832,7 +838,7 @@ autoNpc: true,
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.32版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.33版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -4339,14 +4345,14 @@ var out = [];
 try {
 var vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
 var nodes = d.querySelectorAll('body *');
-for (var i = 0; i < nodes.length && out.length < 6; i++) {
+for (var i = 0; i < nodes.length && out.length < 10; i++) {
 var el = nodes[i];
 if (ui && ui.contains(el)) continue;
 if (el.children && el.children.length > 3) continue;
 var t = (el.textContent || '').trim();
 if (!t || t.length > 24 || !/\d/.test(t)) continue;
 var r = el.getBoundingClientRect();
-if (r.width <= 0 || r.height <= 0 || r.left < vw * 0.5 || r.top > vh * 0.25) continue;
+if (r.width <= 0 || r.height <= 0 || r.top > vh * 0.5) continue;
 if (out.indexOf(t) === -1) out.push(t);
 }
 } catch (_) {}
@@ -4456,9 +4462,38 @@ function startWalkToTargetCoord(tx, ty, npcLabel, onArrive) {
 
           clearCoordState();
 var startRead = readGameCoord();
-          var curPt = startRead || getCurrentCoordFromUI();
-          if (startRead) setCurCoordUI(startRead.x, startRead.y);
-          updateCoordDiffBadge();
+if (!startRead) {
+// 一定要靠右上角座標決定位置：讀不到就多試幾次（走路中會放寬搜尋範圍），還是讀不到就停下來並說明
+walkSeqRunning = true;
+autoEnterStage = 'walking_to_npc';
+var readTries = 0;
+var retryRead = function () {
+autoEnterWalkTimer = null;
+if (!walkSeqRunning) return;
+var rr = readGameCoord();
+if (rr) {
+walkSeqRunning = false;
+startWalkToTargetCoord(tx, ty, npcLabel, onArrive);
+return;
+}
+if (++readTries < 8) {
+updAbStatus('等待讀取右上角座標...（' + readTries + '/8）', '#fbbf24');
+autoEnterWalkTimer = setTimeout(retryRead, 400);
+return;
+}
+walkSeqRunning = false;
+autoEnterStage = 'idle';
+autoEnterStepAt = performance.now() + 8000;   // 8 秒後才再試，避免狀態列一直閃
+var dbg = coordDebugTexts();
+g155log('走路', '讀不到座標，右上角看到：' + dbg);
+updAbStatus('讀不到右上角座標，無法走路（' + LOCS[activeLoc()].name + '）。畫面上半部看到的數字文字：' + (dbg || '（沒有）'), '#f87171');
+};
+retryRead();
+return;
+}
+var curPt = startRead;
+setCurCoordUI(startRead.x, startRead.y);
+updateCoordDiffBadge();
 
           if (!isVillageCoord(curPt.x, curPt.y)) {
             updAbStatus('目前座標 (' + curPt.x + ',' + curPt.y + ') 不在村莊／血盟小屋範圍內，請先回到其中一處再按', '#f87171');
@@ -4855,12 +4890,13 @@ if (blockedWhy2) { abortVillageFlow(blockedWhy2); return; }
                 startWalkToTargetCoord(WAR_NPC_TARGET.x, WAR_NPC_TARGET.y, WAR_NPC_TARGET.name);
               }
             } else {
-              startWalkToTargetCoord(WAR_NPC_TARGET.x, WAR_NPC_TARGET.y, WAR_NPC_TARGET.name);
-            }
-          }
-        }
+if (now < autoEnterStepAt) return;
+startWalkToTargetCoord(WAR_NPC_TARGET.x, WAR_NPC_TARGET.y, WAR_NPC_TARGET.name);
+}
+}
+}
 
-        function triggerAutoBattleActions() {
+function triggerAutoBattleActions() {
           if (userHalted) return;
           var wantSpr = !!(cAbSpr && cAbSpr.checked);
           var wantE = !!(cAbE && cAbE.checked);
