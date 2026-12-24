@@ -1117,9 +1117,10 @@ autoNpc: true,
               '<div style="margin:6px 0;padding:6px 8px;border:1px solid #ef4444;border-radius:6px;background:rgba(239,68,68,.08);">' +
                 '<label style="display:flex;align-items:flex-start;gap:6px;cursor:pointer;font-size:11px;color:#fca5a5;">' +
                   '<input id="c-xmas" type="checkbox" style="margin-top:2px;">' +
-                  '<span style="flex:1;">畫面出現紅字「守護聖誕樹」時，播放音效、按 ESC 並完全停止外掛</span>' +
+                  '<span style="flex:1;">活動：畫面出現下面的紅字時，播放音效、按 ESC 並完全停止外掛</span>' +
                   '<span id="xmas-cnt" style="flex:none;font-size:11px;color:#fff;background:#b91c1c;border-radius:10px;padding:2px 8px;white-space:nowrap;">出現 0 次</span>' +
                 '</label>' +
+                '<input id="i-xmas-word" type="text" maxlength="40" placeholder="輸入活動紅字，例如：守護聖誕樹" style="width:100%;box-sizing:border-box;margin-top:5px;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:3px 6px;">' +
               '</div>' +
 '<div style="margin:6px 0;padding:6px 8px;border:1px solid #a78bfa;border-radius:6px;background:rgba(167,139,250,.08);">' +
 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#ddd6fe;">' +
@@ -5516,22 +5517,41 @@ if (wantH) startDragonTraceFlow(incText);
 
 
 // ===== 活動：守護聖誕樹（音效沿用龍事件選的音效檔）=====
-var XMAS_RE = /^[\s\u2000-\u2BFF\uFE0F\u200D\uD800-\uDFFF]{0,6}【?\s*(守護聖誕樹)/;   // 要在行首：一般聊天開頭是 [一般] 之類，不會觸發
+var iXmasWord = ui.querySelector('#i-xmas-word');
+var xmasWord = '守護聖誕樹';
+try { var sw = localStorage.getItem('ls_xmas_word'); if (sw !== null) xmasWord = sw; } catch (_) {}
+if (iXmasWord) iXmasWord.value = xmasWord;
+// 關鍵字要在行首（前面可有【和圖示）：一般聊天開頭是 [一般] 之類，不會觸發
+function xmasRe() {
+var esc = xmasWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+return new RegExp('^[\\s\\u2000-\\u2BFF\\uFE0F\\u200D\\uD800-\\uDFFF]{0,6}【?\\s*(' + esc + ')');
+}
 var cXmas = ui.querySelector('#c-xmas');
 var xmasCntEl = ui.querySelector('#xmas-cnt');
-var xmasSeen = {}, xmasInit = false, xmasTotal = 0, xmasTick = 0;   // 外掛剛開啟時畫面上已經有的舊訊息不算
+var xmasSeen = {}, xmasInit = false, xmasTotal = 0, xmasTick = 0;
+if (iXmasWord) iXmasWord.addEventListener('change', function () {   // 打完按 Enter 或點別處才套用
+xmasWord = iXmasWord.value.replace(/[【】]/g, '').trim();
+iXmasWord.value = xmasWord;
+try { localStorage.setItem('ls_xmas_word', xmasWord); } catch (_) {}
+xmasSeen = {}; xmasInit = false; xmasTotal = 0;
+if (xmasCntEl) xmasCntEl.textContent = '出現 0 次';
+});   // 外掛剛開啟時畫面上已經有的舊訊息不算
 try { if (cXmas) cXmas.checked = localStorage.getItem('ls_xmas') === '1'; } catch (_) {}
 if (cXmas) cXmas.addEventListener('change', function () {
 try { localStorage.setItem('ls_xmas', cXmas.checked ? '1' : '0'); } catch (_) {}
 if (cXmas.checked) getDragonCtx();   // 先啟用瀏覽器音效
 });
-// 「守護聖誕樹」那幾個字要是紅色（含遊戲用的淺紅）才算
+// 關鍵字那幾個字要是紅色（含遊戲用的淺紅）才算
 function xmasIsRed(el) {
-var w = d.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
-while ((n = w.nextNode())) {
-if (!/守護|聖誕/.test(n.nodeValue)) continue;
+var w = d.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, nodes = [], all = '';
+while ((n = w.nextNode())) { nodes.push({ node: n, at: all.length }); all += n.nodeValue; }
+var pos = all.indexOf(xmasWord);
+if (pos < 0) pos = all.indexOf(xmasWord.charAt(0));
+for (var k = nodes.length - 1; k >= 0; k--) {
+if (nodes[k].at > pos) continue;
+n = nodes[k].node;
 var c = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(window.getComputedStyle(n.parentElement).color);
-if (!c) continue;
+if (!c) return false;
 var r = +c[1], g = +c[2], b = +c[3];
 return r >= 190 && r - g >= 60 && r - b >= 60 && g - b <= 60;
 }
@@ -5541,8 +5561,9 @@ setInterval(function () {
 var want = !!(cXmas && cXmas.checked);
 xmasTick++;
 if (!want && xmasTick % 2) return;
+if (!xmasWord) return;
 var list = [];
-try { list = scanDragonLines(XMAS_RE).filter(function (m) { return xmasIsRed(m.el); }); } catch (_) { return; }
+try { list = scanDragonLines(xmasRe()).filter(function (m) { return xmasIsRed(m.el); }); } catch (_) { return; }
 var cnt = {}, add = 0;
 list.forEach(function (m) { var k = m.text.replace(/\d+/g, '#'); cnt[k] = (cnt[k] || 0) + 1; });
 if (xmasInit) Object.keys(cnt).forEach(function (k) { add += Math.max(0, cnt[k] - (xmasSeen[k] || 0)); });
@@ -5553,7 +5574,7 @@ xmasTotal += add;
 if (xmasCntEl) xmasCntEl.textContent = '出現 ' + xmasTotal + ' 次';
 if (!want || dragonFlowRunning || ouriFlowRunning) return;
 playDragonSound();
-startDragonTraceFlow('守護聖誕樹');
+startDragonTraceFlow(xmasWord);
 }, 1000);
 
 
