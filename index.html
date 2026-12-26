@@ -618,6 +618,18 @@ get y() { return npcVal('village-war-y', 285); }
           ]
         };
         var CLASS_NAMES = ['騎士', '王族', '妖精', '法師'];
+var BASE_CLASSES = CLASS_NAMES.slice();
+var CUSTOM_CLASS_K = 'ls_skill_classes';
+function addClassName(nm) {
+nm = String(nm || '').trim().slice(0, 8);
+if (!nm || /^(__proto__|constructor|prototype)$/.test(nm)) return '';
+if (CLASS_NAMES.indexOf(nm) === -1) CLASS_NAMES.push(nm);
+return nm;
+}
+function saveCustomClasses() {
+try { localStorage.setItem(CUSTOM_CLASS_K, JSON.stringify(CLASS_NAMES.slice(BASE_CLASSES.length))); } catch (_) {}
+}
+try { (JSON.parse(localStorage.getItem(CUSTOM_CLASS_K) || '[]') || []).forEach(addClassName); } catch (_) {}
 
         var MK = [
           { k: 'w', c: 'KeyW', kc: 87 },
@@ -1040,13 +1052,6 @@ autoNpc: true,
                   '<span>啟用外掛自動選技能（找不到指定技能時隨機點 1~4 號；取消勾選＝交給遊戲內「自動升技能」，外掛完全不插手）</span>' +
                 '</label>' +
               '</div>' +
-              '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px;">' +
-                '<label style="display:flex;align-items:center;justify-content:center;gap:3px;background:#1f2937;border:1px solid #374151;border-radius:4px;padding:5px 2px;cursor:pointer;font-size:12px;"><input class="sk-pick" type="checkbox" value="1"><span>1</span></label>' +
-                '<label style="display:flex;align-items:center;justify-content:center;gap:3px;background:#1f2937;border:1px solid #374151;border-radius:4px;padding:5px 2px;cursor:pointer;font-size:12px;"><input class="sk-pick" type="checkbox" value="2"><span>2</span></label>' +
-                '<label style="display:flex;align-items:center;justify-content:center;gap:3px;background:#1f2937;border:1px solid #374151;border-radius:4px;padding:5px 2px;cursor:pointer;font-size:12px;"><input class="sk-pick" type="checkbox" value="3"><span>3</span></label>' +
-                '<label style="display:flex;align-items:center;justify-content:center;gap:3px;background:#1f2937;border:1px solid #374151;border-radius:4px;padding:5px 2px;cursor:pointer;font-size:12px;"><input class="sk-pick" type="checkbox" value="4"><span>4</span></label>' +
-                '<label style="display:flex;align-items:center;justify-content:center;gap:3px;background:#1f2937;border:1px solid #374151;border-radius:4px;padding:5px 2px;cursor:pointer;font-size:12px;"><input class="sk-pick" type="checkbox" value="5"><span>5</span></label>' +
-              '</div>' +
               '<div style="border-top:1px dashed #374151;padding-top:6px;margin-bottom:6px;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:4px;flex-wrap:wrap;">' +
                   '<span id="sk-class-lbl" style="font-size:11px;color:#e2e8f0;font-weight:bold;">指定技能名稱（騎士）</span>' +
@@ -1056,13 +1061,13 @@ autoNpc: true,
                     '<button id="b-add-sk" type="button" style="padding:2px 7px;cursor:pointer;background:#7c3aed;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">+ 新增</button>' +
                   '</div>' +
                 '</div>' +
-                '<div id="sk-class-tabs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px;">' +
-                  '<button type="button" data-cls="騎士" class="cls-tab-btn" style="padding:4px 2px;cursor:pointer;background:#7c3aed;color:#fff;border:1px solid #a855f7;border-radius:4px;font-size:11px;font-weight:bold;">騎士</button>' +
-                  '<button type="button" data-cls="王族" class="cls-tab-btn" style="padding:4px 2px;cursor:pointer;background:#1f2937;color:#cbd5e1;border:1px solid #374151;border-radius:4px;font-size:11px;font-weight:bold;">王族</button>' +
-                  '<button type="button" data-cls="妖精" class="cls-tab-btn" style="padding:4px 2px;cursor:pointer;background:#1f2937;color:#cbd5e1;border:1px solid #374151;border-radius:4px;font-size:11px;font-weight:bold;">妖精</button>' +
-                  '<button type="button" data-cls="法師" class="cls-tab-btn" style="padding:4px 2px;cursor:pointer;background:#1f2937;color:#cbd5e1;border:1px solid #374151;border-radius:4px;font-size:11px;font-weight:bold;">法師</button>' +
+                '<div id="sk-class-tabs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px;"></div>' +
+                '<div style="display:flex;gap:4px;margin-bottom:6px;">' +
+                  '<input id="i-new-class" type="text" maxlength="8" placeholder="新職業名稱" style="flex:1;min-width:0;background:#0b1220;color:#fff;border:1px solid #475569;border-radius:4px;font-size:11px;padding:3px 6px;">' +
+                  '<button type="button" id="b-add-class" style="padding:3px 8px;cursor:pointer;background:#7c3aed;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">+ 新增職業</button>' +
+                  '<button type="button" id="b-del-class" style="display:none;padding:3px 8px;cursor:pointer;background:#991b1b;color:#fff;border:none;border-radius:4px;font-size:11px;">刪除此職業</button>' +
                 '</div>' +
-                '<div style="display:flex;gap:4px;margin-bottom:6px;"><button type="button" id="b-sk-export" style="flex:1;padding:3px 6px;cursor:pointer;background:#0f766e;color:#fff;border:none;border-radius:4px;font-size:11px;">匯出技能（四職業）</button><button type="button" id="b-sk-import" style="flex:1;padding:3px 6px;cursor:pointer;background:#b45309;color:#fff;border:none;border-radius:4px;font-size:11px;">匯入技能</button><input id="f-sk-import" type="file" accept=".json" style="display:none;"></div>' +
+                '<div style="display:flex;gap:4px;margin-bottom:6px;"><button type="button" id="b-sk-export" style="flex:1;padding:3px 6px;cursor:pointer;background:#0f766e;color:#fff;border:none;border-radius:4px;font-size:11px;">匯出技能（全部職業）</button><button type="button" id="b-sk-import" style="flex:1;padding:3px 6px;cursor:pointer;background:#b45309;color:#fff;border:none;border-radius:4px;font-size:11px;">匯入技能</button><input id="f-sk-import" type="file" accept=".json" style="display:none;"></div>' +
                 '<div id="sk-name-rows" style="display:flex;flex-direction:column;gap:4px;max-height:195px;overflow-y:auto;padding-right:2px;position:relative;"></div>' +
               '</div>' +
               '<div id="sk-pick-st" style="margin-top:5px;font-size:11px;color:#9ca3af;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">等待「請選擇一項強化」出現中</div>' +
@@ -1203,34 +1208,64 @@ autoNpc: true,
           activePopupEntry = entry;
           activePopupInput = inputEl;
 
-          var skills = CLASS_SKILLS[activeClass] || [];
-          skillPopupMenu.innerHTML = '';
+          var groups = availableSkillGroups();
+skillPopupMenu.innerHTML = '';
 
-          var hdrDiv = d.createElement('div');
-          hdrDiv.textContent = activeClass + ' 技能（點選填入或自行輸入）';
-          hdrDiv.style.cssText = 'padding:3px 7px;font-size:10px;color:#c084fc;border-bottom:1px solid #334155;margin-bottom:3px;font-weight:bold;';
-          skillPopupMenu.appendChild(hdrDiv);
+var addHdr = function (text) {
+var hdrDiv = d.createElement('div');
+hdrDiv.textContent = text;
+hdrDiv.style.cssText = 'padding:3px 7px;font-size:10px;color:#c084fc;border-bottom:1px solid #334155;margin-bottom:3px;font-weight:bold;';
+skillPopupMenu.appendChild(hdrDiv);
+};
 
-          skills.forEach(function (skName) {
-            var itemBtn = d.createElement('button');
-            itemBtn.type = 'button';
-            itemBtn.textContent = skName;
-            var isSelected = (entry.name || '').trim() === skName;
-            itemBtn.style.cssText = 'display:block;width:100%;text-align:left;padding:5px 8px;margin-bottom:2px;border:none;border-radius:4px;cursor:pointer;font-size:11px;background:' +
-              (isSelected ? '#4c1d95' : '#1e293b') + ';color:' + (isSelected ? '#fde047' : '#f8fafc') + ';font-weight:' + (isSelected ? 'bold' : 'normal') + ';';
-            itemBtn.addEventListener('mousedown', function (evMouse) {
-              evMouse.preventDefault();
-              evMouse.stopPropagation();
-              entry.name = skName;
-              inputEl.value = skName;
-              saveSkillStorage();
-              updSkillPickUI();
-              closeSkillPopup();
-            });
-            skillPopupMenu.appendChild(itemBtn);
-          });
+groups.forEach(function (g) {
+addHdr(g.title + ' 技能');
+if (!g.skills.length) {
+var tip = d.createElement('div');
+tip.textContent = '（沒有可選的，在欄位直接輸入即可新增）';
+tip.style.cssText = 'padding:3px 8px;margin-bottom:3px;font-size:10px;color:#94a3b8;';
+skillPopupMenu.appendChild(tip);
+}
+g.skills.forEach(function (skName) {
+var itemBtn = d.createElement('button');
+itemBtn.type = 'button';
+itemBtn.textContent = skName;
+itemBtn.style.cssText = 'display:block;width:100%;text-align:left;padding:5px 8px;margin-bottom:2px;border:none;border-radius:4px;cursor:pointer;font-size:11px;background:#1e293b;color:#f8fafc;';
+itemBtn.addEventListener('mousedown', function (evMouse) {
+evMouse.preventDefault();
+evMouse.stopPropagation();
+entry.name = skName;
+inputEl.value = skName;
+saveSkillStorage();
+updSkillPickUI();
+closeSkillPopup();
+});
+if (g.custom.indexOf(skName) === -1) { skillPopupMenu.appendChild(itemBtn); return; }
+// 自己輸入的技能：右邊多一個 ✕，打錯字可以從選單移除
+var line = d.createElement('div');
+line.style.cssText = 'display:flex;gap:2px;align-items:stretch;';
+itemBtn.style.flex = '1';
+var rm = d.createElement('button');
+rm.type = 'button';
+rm.textContent = '✕';
+rm.title = '從' + g.cls + '技能中移除';
+rm.style.cssText = 'margin-bottom:2px;padding:0 7px;border:none;border-radius:4px;cursor:pointer;font-size:11px;background:#1e293b;color:#f87171;';
+rm.addEventListener('mousedown', function (evRm) {
+evRm.preventDefault();
+evRm.stopPropagation();
+skillLib[g.cls] = libOf(g.cls).filter(function (n) { return n !== skName; });
+saveSkillLib();
+refreshSkillDatalist();
+line.remove();
+});
+line.appendChild(itemBtn);
+line.appendChild(rm);
+skillPopupMenu.appendChild(line);
+});
+});
+skillPopupMenu.scrollTop = 0;
 
-          var rect = (anchorEl || inputEl).getBoundingClientRect();
+var rect = (anchorEl || inputEl).getBoundingClientRect();
           var menuW = Math.max(175, Math.min(260, rect.width + 26));
           skillPopupMenu.style.width = menuW + 'px';
           var leftPos = Math.min(window.innerWidth - menuW - 8, Math.max(8, rect.left));
@@ -1321,7 +1356,7 @@ autoNpc: true,
         var skPickSt = $('sk-pick-st'), cAutoSk = $('c-auto-sk');
         var bAddSk = $('b-add-sk'), bSkAll = $('b-sk-all'), bSkNone = $('b-sk-none'), skNameRows = $('sk-name-rows');
         var skClassLbl = $('sk-class-lbl');
-        var classTabBtns = Array.from(ui.querySelectorAll('.cls-tab-btn'));
+        var skClassTabs = $('sk-class-tabs'), iNewClass = $('i-new-class'), bAddClass = $('b-add-class'), bDelClass = $('b-del-class');
 var cAbEn = $('c-ab-en'), cAbNpc = $('c-ab-npc'), bNpcWarTeleport = $('b-npc-war-teleport');
         var iCurX = $('i-cur-x'), iCurY = $('i-cur-y'), iMsUnit = $('i-ms-unit'), vCoordDiff = $('v-coord-diff');
         var sAbDiff = $('s-ab-diff'), sAbMap = $('s-ab-map');
@@ -1756,17 +1791,87 @@ departLockUntil = 0; departedAt = 0; optsDoneAt = 0;
           if (skClassLbl) {
             skClassLbl.textContent = '指定技能名稱（' + activeClass + '）';
           }
-          classTabBtns.forEach(function (btn) {
-            var clsName = btn.getAttribute('data-cls');
-            var isAct = clsName === activeClass;
-            btn.style.background = isAct ? '#7c3aed' : '#1f2937';
-            btn.style.color = isAct ? '#ffffff' : '#cbd5e1';
-            btn.style.borderColor = isAct ? '#a855f7' : '#374151';
-          });
+          skClassTabs.innerHTML = '';
+CLASS_NAMES.forEach(function (clsName) {
+var isAct = clsName === activeClass;
+var btn = d.createElement('button');
+btn.type = 'button';
+btn.className = 'cls-tab-btn';
+btn.textContent = clsName;
+btn.style.cssText = 'padding:4px 2px;cursor:pointer;border:1px solid;border-radius:4px;font-size:11px;font-weight:bold;overflow:hidden;white-space:nowrap;' +
+'background:' + (isAct ? '#7c3aed' : '#1f2937') + ';color:' + (isAct ? '#ffffff' : '#cbd5e1') + ';border-color:' + (isAct ? '#a855f7' : '#374151') + ';';
+btn.addEventListener('click', function () { switchClass(clsName); });
+skClassTabs.appendChild(btn);
+});
+bDelClass.style.display = BASE_CLASSES.indexOf(activeClass) === -1 ? '' : 'none';
+bDelClass.textContent = '刪除此職業';
+delArmed = false;
         }
 
-        function updSkillPickUI() {
-          refreshClassTabsUI();
+        var delArmed = false;
+
+// 所有技能依職業分組（目前職業排最前面），這個職業已經選的不列出
+var SKILL_LIB_K = 'ls_skill_custom';   // 各職業手動輸入過的技能
+var skillLib = null;
+function libOf(c) {
+return Object.prototype.hasOwnProperty.call(skillLib, c) && Array.isArray(skillLib[c]) ? skillLib[c] : [];
+}
+function saveSkillLib() {
+try { localStorage.setItem(SKILL_LIB_K, JSON.stringify(skillLib)); } catch (_) {}
+}
+function learnSkill(c, name) {
+var n = String(name || '').trim();
+var known = CLASS_NAMES.some(function (k) {
+return (BASE_CLASSES.indexOf(k) !== -1 && CLASS_SKILLS[k].indexOf(n) !== -1) || libOf(k).indexOf(n) !== -1;
+});
+if (!n || known) return;
+skillLib[c] = libOf(c).concat(n);
+saveSkillLib();
+}
+function loadSkillLib() {
+if (skillLib) return;
+try { skillLib = JSON.parse(localStorage.getItem(SKILL_LIB_K) || 'null'); } catch (_) {}
+if (skillLib && typeof skillLib === 'object') return;
+skillLib = {};   // 第一次：把之前已經打在欄位裡的技能收進該職業
+CLASS_NAMES.forEach(function (c) {
+(classSkillStore.classes[c] || []).forEach(function (r) { learnSkill(c, r.name); });
+});
+saveSkillLib();
+}
+
+function availableSkillGroups() {
+loadSkillLib();
+var used = {}, groups = [];
+skillEntries.forEach(function (e) { var n = (e.name || '').trim(); if (n) used[n] = 1; });
+var order = [activeClass].concat(CLASS_NAMES.filter(function (c) { return c !== activeClass; }));
+order.forEach(function (c) {
+var base = BASE_CLASSES.indexOf(c) !== -1 ? CLASS_SKILLS[c] : [];
+var mine = libOf(c);
+var list = mine.concat(base).filter(function (n) { return !used[n]; });   // 自己輸入的排在該職業最前面
+if (list.length || c === activeClass) groups.push({ cls: c, title: c, skills: list, custom: mine });
+});
+return groups;
+}
+
+function refreshSkillDatalist() {
+var dl = d.getElementById('sk-datalist');
+if (!dl) return;
+dl.innerHTML = '';
+var seen = {};
+availableSkillGroups().forEach(function (g) {
+g.skills.forEach(function (n) {
+if (seen[n]) return;
+seen[n] = 1;
+var opt = d.createElement('option');
+opt.value = n;
+dl.appendChild(opt);
+});
+});
+}
+
+function updSkillPickUI() {
+refreshClassTabsUI();
+refreshSkillDatalist();
           if (!cAutoSk.checked) {
             skPickSt.textContent = '已關閉自動選卡（手動選卡）';
             skPickSt.title = '自動選卡已關閉';
@@ -1830,18 +1935,10 @@ departLockUntil = 0; departedAt = 0; optsDoneAt = 0;
           closeSkillPopup();
           draggedRowIdx = null;
           skNameRows.innerHTML = '';
-          var listId = 'sk-datalist-' + activeClass;
-          var dl = d.getElementById(listId);
-          if (!dl) {
-            dl = d.createElement('datalist');
-            dl.id = listId;
-            (CLASS_SKILLS[activeClass] || []).forEach(function (skName) {
-              var opt = d.createElement('option');
-              opt.value = skName;
-              dl.appendChild(opt);
-            });
-            skNameRows.appendChild(dl);
-          }
+          var listId = 'sk-datalist';
+var dl = d.createElement('datalist');
+dl.id = listId;
+skNameRows.appendChild(dl);
 
           skillEntries.forEach(function (entry, idx) {
             var row = d.createElement('div');
@@ -1936,6 +2033,8 @@ departLockUntil = 0; departedAt = 0; optsDoneAt = 0;
             });
             inp.addEventListener('change', function () {
               entry.name = inp.value;
+loadSkillLib();
+learnSkill(activeClass, inp.value);
               saveSkillStorage();
               updSkillPickUI();
             });
@@ -1977,24 +2076,44 @@ departLockUntil = 0; departedAt = 0; optsDoneAt = 0;
           });
         }
 
-        classTabBtns.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var targetCls = btn.getAttribute('data-cls');
-            if (!targetCls || CLASS_NAMES.indexOf(targetCls) === -1) return;
-            classSkillStore.classes[activeClass] = skillEntries;
-            activeClass = targetCls;
-            classSkillStore.activeClass = activeClass;
-            if (!Array.isArray(classSkillStore.classes[activeClass])) {
-              classSkillStore.classes[activeClass] = createDefaultRows(activeClass);
-            }
-            skillEntries = classSkillStore.classes[activeClass];
-            saveSkillStorage();
-            renderSkillEntries();
-            updSkillPickUI();
-          });
-        });
+        function switchClass(targetCls) {
+if (CLASS_NAMES.indexOf(targetCls) === -1) return;
+classSkillStore.classes[activeClass] = skillEntries;
+activeClass = targetCls;
+classSkillStore.activeClass = activeClass;
+if (!Array.isArray(classSkillStore.classes[activeClass])) {
+classSkillStore.classes[activeClass] = createDefaultRows(activeClass);
+}
+skillEntries = classSkillStore.classes[activeClass];
+saveSkillStorage();
+renderSkillEntries();
+updSkillPickUI();
+}
 
-        bSkAll.addEventListener('click', function () {
+bAddClass.addEventListener('click', function () {
+var nm = addClassName(iNewClass.value);
+if (!nm) { iNewClass.focus(); return; }
+iNewClass.value = '';
+saveCustomClasses();
+switchClass(nm);
+});
+iNewClass.addEventListener('keydown', function (e) {
+if (e.key === 'Enter' && !e.isComposing) bAddClass.click();
+});
+bDelClass.addEventListener('click', function () {
+if (BASE_CLASSES.indexOf(activeClass) !== -1) return;
+if (!delArmed) { delArmed = true; bDelClass.textContent = '再按一次刪除'; return; }
+var gone = activeClass;
+switchClass(BASE_CLASSES[0]);
+CLASS_NAMES.splice(CLASS_NAMES.indexOf(gone), 1);
+delete classSkillStore.classes[gone];
+loadSkillLib(); delete skillLib[gone]; saveSkillLib();
+saveCustomClasses();
+saveSkillStorage();
+updSkillPickUI();
+});
+
+bSkAll.addEventListener('click', function () {
           skillEntries.forEach(function (entry) { entry.checked = true; });
           saveSkillStorage();
           renderSkillEntries();
@@ -2056,7 +2175,8 @@ departLockUntil = 0; departedAt = 0; optsDoneAt = 0;
       }
       bExp.onclick = function () {
         saveSkillStorage();
-        var data = { type: 'lineage-skills', version: 1, classes: {} };
+        loadSkillLib();
+var data = { type: 'lineage-skills', version: 1, classes: {}, custom: skillLib };
         CLASS_NAMES.forEach(function (c) {
           data.classes[c] = (classSkillStore.classes[c] || []).map(function (r) { return { name: r.name, checked: !!r.checked }; });
         });
@@ -2075,10 +2195,20 @@ departLockUntil = 0; departedAt = 0; optsDoneAt = 0;
           try {
             var data = JSON.parse(String(reader.result).replace(/^\uFEFF/, ''));
             if (!data || data.type !== 'lineage-skills' || !data.classes ||
-                !CLASS_NAMES.every(function (c) { return Array.isArray(data.classes[c]); })) throw new Error('format');
-            CLASS_NAMES.forEach(function (c) {
-              classSkillStore.classes[c] = normalizeRowList(data.classes[c], c);
+                !BASE_CLASSES.every(function (c) { return Array.isArray(data.classes[c]); })) throw new Error('format');
+            Object.keys(data.classes).forEach(function (c) {
+if (Array.isArray(data.classes[c])) addClassName(c);
+});
+saveCustomClasses();
+CLASS_NAMES.forEach(function (c) {
+if (!data.classes.hasOwnProperty(c)) return;
+classSkillStore.classes[c] = normalizeRowList(data.classes[c], c);
             });
+            loadSkillLib();
+CLASS_NAMES.forEach(function (c) {
+var got = data.custom && Array.isArray(data.custom[c]) ? data.custom[c] : [];
+got.concat((data.classes[c] || []).map(function (r) { return r && r.name; })).forEach(function (n) { learnSkill(c, n); });
+});
             skillEntries = classSkillStore.classes[activeClass];
             saveSkillStorage();
             renderSkillEntries();
