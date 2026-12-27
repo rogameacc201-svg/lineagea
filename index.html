@@ -1081,11 +1081,19 @@ autoNpc: true,
                   '<span>自動點「立即進入火龍窟」</span>' +
 '<span id="rift-cnt-fire" title="進入次數（外掛重開後歸零）" style="margin-left:auto;pointer-events:none;flex:none;font-size:11px;color:#fff;background:#b45309;border-radius:10px;padding:1px 8px;white-space:nowrap;">進入 0 次</span>' +
                 '</label>' +
+'<div style="display:flex;align-items:center;gap:4px;margin-left:18px;font-size:11px;color:#86efac;">' +
+  '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;"><input id="c-fire-cir" type="checkbox"><span>進入後自動向外畫圈</span></label>' +
+  '<input id="i-fire-sec" type="number" min="0.1" max="3600" step="0.1" value="2" style="width:58px;background:#111827;color:#38bdf8;border:1px solid #4b5563;border-radius:4px;font-size:11px;padding:1px 4px;"><span>秒</span>' +
+'</div>' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;">' +
                   '<input id="c-ouri" type="checkbox">' +
                   '<span>自動點「立即進入歐瑞」</span>' +
 '<span id="rift-cnt-ouri" title="進入次數（外掛重開後歸零）" style="margin-left:auto;pointer-events:none;flex:none;font-size:11px;color:#fff;background:#b45309;border-radius:10px;padding:1px 8px;white-space:nowrap;">進入 0 次</span>' +
                 '</label>' +
+'<div style="display:flex;align-items:center;gap:4px;margin-left:18px;font-size:11px;color:#86efac;">' +
+  '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;"><input id="c-ouri-cir" type="checkbox"><span>進入後自動向外畫圈</span></label>' +
+  '<input id="i-ouri-sec" type="number" min="0.1" max="3600" step="0.1" value="2" style="width:58px;background:#111827;color:#38bdf8;border:1px solid #4b5563;border-radius:4px;font-size:11px;padding:1px 4px;"><span>秒</span>' +
+'</div>' +
                 '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:#7dd3fc;margin-left:18px;">' +
                   '<input id="c-ouri-h" type="checkbox" checked>' +
                   '<span>進入後自動按 H（開設定視窗）</span>' +
@@ -5044,6 +5052,59 @@ function triggerAutoBattleActions() {
       // 在火龍窟／歐瑞裡：不回村莊流程（販賣商、傳送師、選圖），只繼續打
       var inRift = false, riftStartAt = 0, riftResumed = false, riftWas = {};
 
+// ===== 火龍窟／歐瑞專用的向外畫圈（秒數跟一般地圖分開）=====
+var RIFT_CIR_K = 'ls_rift_circle';
+var riftKind = '', riftCircleDone = false;
+var riftCir = { fire: { on: false, sec: 2 }, ouri: { on: false, sec: 2 } };
+try {
+var rcSaved = JSON.parse(localStorage.getItem(RIFT_CIR_K) || '{}') || {};
+['fire', 'ouri'].forEach(function (k) {
+if (rcSaved[k]) riftCir[k] = { on: !!rcSaved[k].on, sec: parseFloat(rcSaved[k].sec) || 2 };
+});
+} catch (_) {}
+function saveRiftCir() { try { localStorage.setItem(RIFT_CIR_K, JSON.stringify(riftCir)); } catch (_) {} }
+function riftCircleOn() { return inRift && !!riftCir[riftKind] && riftCir[riftKind].on; }
+// 目前每個方向要跑幾秒：在火龍窟／歐瑞且有勾選就用專用秒數，否則用一般地圖的
+function curSpiralSec() { return normSpiralSec(riftCircleOn() ? riftCir[riftKind].sec : spRng.value); }
+['fire', 'ouri'].forEach(function (k) {
+var chk = ui.querySelector('#c-' + k + '-cir'), sec = ui.querySelector('#i-' + k + '-sec');
+chk.checked = riftCir[k].on;
+sec.value = String(riftCir[k].sec);
+chk.addEventListener('change', function () {
+riftCir[k].on = chk.checked;
+saveRiftCir();
+// 歐瑞：「完全停止外掛」和「畫圈」只能選一個
+if (k === 'ouri' && chk.checked && cOuriStop && cOuriStop.checked) {
+cOuriStop.checked = false;
+cOuriStop.dispatchEvent(new Event('change'));
+}
+});
+sec.addEventListener('change', function () {
+var v = parseFloat(sec.value);
+riftCir[k].sec = normSpiralSec(v > 0 ? v : 2);
+sec.value = String(riftCir[k].sec);
+saveRiftCir();
+});
+});
+if (cOuriStop) cOuriStop.addEventListener('change', function () {
+if (!cOuriStop.checked || !riftCir.ouri.on) return;
+riftCir.ouri.on = false;
+ui.querySelector('#c-ouri-cir').checked = false;
+saveRiftCir();
+});
+// 進入約 5 秒後開始畫圈（每次進入只自動開一次）
+setInterval(function () {
+if (!riftCircleOn() || riftCircleDone || userHalted || ouriFlowRunning) return;
+if (performance.now() - riftStartAt < 5000 || isDeathOrSettlementScreen()) return;
+if (rMoveRunning) stopRKeyMove();
+if (!movePlay) { mode = 'spiral'; updMode(); startMove(); }
+if (movePlay) {
+riftCircleDone = true;
+battleAutoTriggered = true;
+updAbStatus((riftKind === 'fire' ? '火龍窟' : '歐瑞') + '中：向外畫圈（每方向 ' + riftCir[riftKind].sec + ' 秒）', '#34d399');
+}
+}, 500);
+
 // ===== 進入次數（火龍窟／歐瑞）：不管有沒有勾選都計算；只存在記憶體，外掛重開就歸零 =====
 var riftTotals = { fire: 0, ouri: 0 }, riftCounted = { fire: false, ouri: false }, riftGone = { fire: 0, ouri: 0 };
 var riftCntEls = { fire: ui.querySelector('#rift-cnt-fire'), ouri: ui.querySelector('#rift-cnt-ouri') };
@@ -5071,8 +5132,10 @@ if (vis) riftGone[k] = 0; else if (++riftGone[k] >= 3) riftCounted[k] = false;
 
 function enterRift(kind) {
 countRift(kind);
+riftKind = kind;
 if (inRift && performance.now() - riftStartAt < 8000) return;
         riftWas = { r: rMoveRunning, move: movePlay, e: ePlay };
+riftCircleDone = false;
         inRift = true; riftResumed = false; riftStartAt = performance.now();
         stopAutoEnterMovement();
       }
@@ -5080,7 +5143,7 @@ if (inRift && performance.now() - riftStartAt < 8000) return;
         if (ouriFlowRunning || now - riftStartAt < 5000) return;
         if (!riftResumed) {
           riftResumed = true;
-          if (riftWas.r && !rMoveRunning) startRKeyMove();
+          if (riftWas.r && !rMoveRunning && !riftCircleOn()) startRKeyMove();
           triggerAutoBattleActions();
           if (!movePlay && !rMoveRunning) { mode = 'spiral'; updMode(); startMove(); }
           if (riftWas.e && !ePlay) startE();
@@ -6826,7 +6889,7 @@ updEUI();
             stEl.textContent = '移動狀態：畫面停止暫停';
           } else {
             var remTxt = spHoldRemainingSec > 0 ? ('，剩 ' + spHoldRemainingSec + ' 秒') : '';
-            stEl.textContent = '移動狀態：畫圈中 [' + curDir.label + ' / ' + rTxt(spRng.value) + remTxt + ']';
+            stEl.textContent = '移動狀態：畫圈中 [' + curDir.label + ' / ' + rTxt(curSpiralSec()) + remTxt + ']';
           }
         }
 
@@ -6836,7 +6899,7 @@ updEUI();
             relOnce();
             return;
           }
-          var fullSec = normSpiralSec(spRng.value);
+          var fullSec = curSpiralSec();
           var holdSec;
           if (typeof overrideSec === 'number' && isFinite(overrideSec) && overrideSec > 0) {
             holdSec = Math.round(overrideSec * 100) / 100;
