@@ -987,6 +987,10 @@ autoNpc: true,
                   '<input id="c-ab-e" type="checkbox">' +
                   '<span>自動開始按 E（秒數在下方 E 鍵設定）</span>' +
                 '</label>' +
+                '<label style="display:flex;align-items:center;gap:6px;background:#1f2937;border:1px solid #374151;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;color:#e2e8f0;">' +
+                  '<input id="c-dark-auto" type="checkbox">' +
+                  '<span>黑妖：黑魔石解放切到「自動」</span>' +
+                '</label>' +
               '</div>' +
             '</div>' +
             '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
@@ -5905,6 +5909,44 @@ loginRadios.forEach(function (r) { r.addEventListener('change', function () { if
 
 function loginCompact(t) { return String(t || '').replace(/\s+/g, ''); }
 // 找文字（忽略空白）剛好等於指定字的、看得到的元素
+// ===== 黑妖：「黑魔石解放」旁的模式鈕（自由／保留／自動）不是「自動」就點到「自動」=====
+var cDarkAuto = ui.querySelector('#c-dark-auto');
+try { cDarkAuto.checked = localStorage.getItem('ls_dark_auto') === '1'; } catch (_) {}
+cDarkAuto.addEventListener('change', function () {
+try { localStorage.setItem('ls_dark_auto', cDarkAuto.checked ? '1' : '0'); } catch (_) {}
+});
+// 只認「黑魔石解放」同一排、緊鄰的那顆，避免點到畫面上其他的「自動」
+function findDarkModeButton() {
+var anchor = loginFind(['黑魔石解放'], false, 8);
+if (!anchor) return null;
+var a = anchor.getBoundingClientRect(), best = null, bestGap = 120;
+var nodes = d.querySelectorAll('button, a, span, div, p, label, b, strong');
+for (var i = 0; i < nodes.length; i++) {
+var el = nodes[i];
+if (ui.contains(el)) continue;
+var t = loginCompact(el.innerText || el.textContent);
+if (t !== '自由' && t !== '保留' && t !== '自動') continue;
+if (!isElementVisible(el)) continue;
+var r = el.getBoundingClientRect();
+if (Math.abs((r.top + r.height / 2) - (a.top + a.height / 2)) > a.height) continue;
+var gap = r.left - a.right;
+if (gap < -5) continue;
+if (gap < bestGap || (best && best.el.contains(el))) { best = { el: el, text: t }; bestGap = gap; }
+}
+return best;
+}
+setInterval(function () {
+if (!cDarkAuto.checked || userHalted) return;
+var m = null;
+try { m = findDarkModeButton(); } catch (_) {}
+if (!m || m.text === '自動') return;
+var r = m.el.getBoundingClientRect();
+var x = r.left + r.width / 2, y = r.top + r.height / 2;
+var hit = d.elementFromPoint(x, y);
+if (!hit || ui.contains(hit)) { updAbStatus('黑魔石模式鈕被外掛面板擋住，請把面板移開', '#fbbf24'); return; }
+loginClickAt(x, y);   // 每次只點一下，1 秒後再看目前顯示什麼
+}, 1000);
+
 function loginFind(words, partial, maxLen) {
 var nodes = d.querySelectorAll('button, a, span, div, p, label, li, td, h1, h2, h3, b, strong');
 var best = null;
