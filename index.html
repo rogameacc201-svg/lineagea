@@ -867,7 +867,7 @@ autoNpc: true,
           '<div id="m-bdy">' +
             '<div style="background:#111827;border:1px solid #f59e0b;border-radius:6px;padding:8px;margin-bottom:8px;">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;">' +
-                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師</span>' +
+                '<span style="font-weight:bold;color:#fbbf24;font-size:12px;">1. 一鍵走向傳送師（村莊 88/87,285）</span>' +
                 '<div style="display:flex;gap:4px;">' +
                   '<button id="b-ab-go" type="button" style="padding:2px 7px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:bold;">戰局傳送師</button>' +
                   '<button id="b-ab-rst" type="button" style="padding:2px 6px;cursor:pointer;background:#475569;color:#fff;border:none;border-radius:4px;font-size:11px;">重設</button>' +
@@ -881,10 +881,10 @@ autoNpc: true,
               '</div>' +
               '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#bae6fd;font-weight:bold;">' +
-                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師</span>' +
+                  '<input id="c-ab-npc" type="checkbox" checked><span>戰局傳送師 (村莊 有販賣商88,285／沒有87,285)</span>' +
                 '</label>' +
                 '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:4px 6px;cursor:pointer;font-size:11px;color:#fde68a;font-weight:bold;">' +
-                  '<input id="c-ab-shop" type="checkbox"><span>販賣商</span>' +
+                  '<input id="c-ab-shop" type="checkbox"><span>販賣商 (村莊 81,284)</span>' +
                 '</label>' +
               '</div>' +
               '<div style="background:#111827;border:1px solid #374151;border-radius:4px;padding:4px 6px;margin-bottom:6px;display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;align-items:center;font-size:11px;color:#cbd5e1;">' +
@@ -4957,8 +4957,16 @@ shopConfirmed = false;
           }
 
           if (shopStage === 'sold') {
-// 沒有確認視窗：稍等一下讓賣出完成，直接按 ESC 離開
-if (now - shopStepAt < Math.max(800, delayMs)) return;
+// 沒有確認視窗：稍等一下，換另一種點法再點一次「一鍵賣出」（避免第一下沒按到），然後按 ESC 離開
+if (now - shopStepAt < Math.max(1500, delayMs)) return;
+var again = shopSellClicks < 2 ? findVisibleNodeByExactOrPartialText(SELL_ALL_WORDS, 20, false) : null;
+if (again) {
+shopSellClicks = 2;
+shopStepAt = now;
+clickElementCenterReliable(again);
+updAbStatus('販賣商：再點一次「一鍵賣出已勾選」確保賣出...', '#38bdf8');
+return;
+}
 shopStage = 'esc'; shopStepAt = 0; shopEscTries = 0;
 return;
 }
