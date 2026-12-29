@@ -915,6 +915,7 @@ autoNpc: true,
                       '<option value="普通">普通</option>' +
                       '<option value="噩夢">噩夢</option>' +
                       '<option value="地獄">地獄</option>' +
+                      '<option value="煉獄">煉獄</option>' +
                     '</select>' +
                   '</div>' +
                   '<div style="display:flex;flex-direction:column;gap:2px;">' +
@@ -932,7 +933,7 @@ autoNpc: true,
                   '</div>' +
                 '</div>' +
                 '<div style="display:flex;flex-direction:column;gap:4px;">' +
-                  '<span style="font-size:10px;color:#9ca3af;">怪物倍率（1~10 倍，可 +/- 或點 1 / 5 / 10）</span>' +
+                  '<span id="v-rate-label" style="font-size:10px;color:#9ca3af;">怪物倍率（1~10 倍，可 +/- 或點 1 / 5 / 10）</span>' +
                   '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">' +
                     '<button id="b-rate-dec" type="button" style="width:24px;height:24px;cursor:pointer;background:#374151;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:13px;font-weight:bold;line-height:1;">-</button>' +
                     '<span id="v-rate-val" style="min-width:44px;text-align:center;padding:2px 5px;background:#111827;color:#fbbf24;border:1px solid #4b5563;border-radius:4px;font-size:11px;font-weight:bold;">1倍</span>' +
@@ -1432,6 +1433,21 @@ try { localStorage.setItem(NPC_POS_K, JSON.stringify(npcPos)); } catch (_) {}
 });
         if (cAbShop) cAbShop.checked = !!abCfg.autoShop;
         sAbDiff.value = currentDifficulty;
+// 煉獄是固定倍率：選到時倍率按鈕鎖住
+var vRateLabel = $('v-rate-label'), rateLabelText = vRateLabel.textContent;
+function updRateLock() {
+var lock = sAbDiff.value === '煉獄';
+vRateLabel.textContent = lock ? '怪物倍率（煉獄為固定倍率，不用選）' : rateLabelText;
+['b-rate-dec', 'b-rate-inc', 'b-rate-1', 'b-rate-5', 'b-rate-10'].forEach(function (id) {
+var btn = $(id);
+btn.disabled = lock;
+btn.style.opacity = lock ? '0.35' : '1';
+btn.style.cursor = lock ? 'default' : 'pointer';
+});
+$('v-rate-val').style.opacity = lock ? '0.35' : '1';
+}
+sAbDiff.addEventListener('change', updRateLock);
+updRateLock();
         sAbMap.value = abCfg.mapName;
         cAb10k.checked = abCfg.opt10k;
         cAb100k.checked = abCfg.opt100k;
@@ -3416,11 +3432,12 @@ pauseFor('skill');
 
         // ===== 難易度：多重策略（相容噩夢／惡夢、下拉選單、卡片式按鈕），並確認有選到 =====
         var diffClickCount = 0, diffOpenTries = 0, diffNoFind = 0, diffLastEl = null, diffBusyUntil = 0, diffSigBefore = '';
-        var DIFF_ALL = ['普通', '噩夢', '惡夢', '噩梦', '惡梦', '地獄', '地狱'];
+        var DIFF_ALL = ['普通', '噩夢', '惡夢', '噩梦', '惡梦', '地獄', '地狱', '煉獄', '炼狱'];
 
         function diffWords(target) {
           if (target === '噩夢' || target === '惡夢') return ['噩夢', '惡夢', '噩梦', '惡梦'];
           if (target === '地獄') return ['地獄', '地狱'];
+if (target === '煉獄') return ['煉獄', '炼狱'];
           return [target || '普通'];
         }
 
@@ -4312,7 +4329,7 @@ return;
 if (mapSelectSeqStep === 1) {
 if (now - diffAppliedAt < delay) return;
 autoEnterStage = 'selecting_rate';
-var rateRes = stepMonsterRateOption(rateNum, now);
+var rateRes = diffTarget === '煉獄' ? { done: true, text: '煉獄是固定倍率，不選倍率' } : stepMonsterRateOption(rateNum, now);
 if (!rateRes.done) {
 updAbStatus('步驟2/5 ' + rateRes.text, '#fbbf24');
 return;
