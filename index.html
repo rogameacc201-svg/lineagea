@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.33版</title>
+  <title>天堂1.1.34版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.33版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.34版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,7 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.33版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.34版 修正<span class="tag">最新</span></summary>
         <ul>
           <li>修正血盟小屋（以及任何讀不到右上角座標的地方）按了沒反應、狀態列只剩「目前座標→傳送師→地圖」：走向傳送師時若讀不到座標，程式會卡在「走路中」卻什麼都沒做（1.1.27 起的錯誤）。現在讀不到會重試 8 次，仍讀不到就停下來，狀態列顯示「讀不到右上角座標」以及畫面上半部看到的數字文字，並隔 8 秒再試。</li>
         </ul>
@@ -607,7 +607,7 @@ get y() { return npcVal('village-war-y', 285); }
             '強力箭矢', '暴風神射', '風之神射', '遠射', '精準射擊', '電弧',
             '冰錐', '岩牢', '燃燒的火球', '寒冰氣息', '極光雷電', '地獄之牙',
             '風之疾走', '鋼鐵防護', '火箭', '冰箭', '風刃', '光箭',
-            '大地防護', '疾風步'
+            '大地防護', '疾風步', '風之傳承', '精靈魔導'
           ],
           '法師': [
             '普通變身', '藍色變身', '紅色變身', '紫色變身', '金色變身',
@@ -855,7 +855,7 @@ autoNpc: true,
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.33版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.34版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -2577,7 +2577,7 @@ got.concat((data.classes[c] || []).map(function (r) { return r && r.name; })).fo
         }
 
         function getUpgradePromptEl() {
-          return findDomByText(['請選擇一項強化'], 60);
+          return findDomByText(['請選擇一項強化', '本局二選一'], 60);
         }
 
         function hasUpgradePromptText() {
@@ -2879,6 +2879,10 @@ got.concat((data.classes[c] || []).map(function (r) { return r && r.name; })).fo
             return;
           }
 
+          // 妖精傳承二選一：只照指定名稱點，不用編號或隨機
+          var isHeir = getElementOwnOrText(promptEl).indexOf('本局二選一') !== -1;
+          if (isHeir) forceRandom = false;
+
           var visibleCards = collectVisibleSkillCards(promptEl).filter(function (card) {
             return card && isSafeSkillPoint(card.cx, card.cy);
           });
@@ -2932,6 +2936,12 @@ got.concat((data.classes[c] || []).map(function (r) { return r && r.name; })).fo
                 return;
               }
             }
+          }
+
+          if (isHeir) {
+            skPickSt.textContent = '妖精傳承：沒有勾選的指定名稱，請手動選';
+            skPickSt.style.color = '#fbbf24';
+            return;
           }
 
           if (!visibleCards.length) {
@@ -4881,7 +4891,21 @@ updAbStatus('不跑村莊流程（不按 ESC）：' + why, '#fbbf24');
 }
 
 var shopStageSeen = '', shopStageAt = 0, shopStuck = 0, shopSoldAt = 0, shopSellClicks = 0, shopConfirmAt = 0;
-var SELL_ALL_WORDS = ['一鍵賣出已勾選', '賣出已勾選', '一鍵賣出'];
+// 只認「一鍵賣出已勾選」那顆按鈕（清單裡的「已記憶‧一鍵賣出」標籤不能點）
+function findSellAllButton() {
+var roots = collectAllSearchableRoots();
+for (var i = 0; i < roots.length; i++) {
+var list = [];
+try { list = Array.from(roots[i].querySelectorAll('button')); } catch (_) {}
+for (var j = 0; j < list.length; j++) {
+var el = list[j];
+if (ui && ui.contains(el)) continue;
+if (!isElementVisible(el)) continue;
+if (el.classList.contains('sell-go-btn') || getElementOwnOrText(el).indexOf('賣出已勾選') !== -1) return el;
+}
+}
+return null;
+}
 
 // 直接送出 ESC（關閉商店視窗用，不受「戰鬥中不按 ESC」的檢查影響）
 function pressEscRaw() {
@@ -4905,7 +4929,8 @@ if (SHOP_LIMIT[shopStage] && now - shopStageAt > SHOP_LIMIT[shopStage]) {
 shopStuck++;
 shopStageAt = now;
 g155log('賣東西', '階段「' + shopStage + '」停太久沒動作（第 ' + shopStuck + ' 次），自動處理');
-var hasSellAll = findVisibleNodeByExactOrPartialText(['一鍵賣出已勾選'], 16, false);
+var hasSellAll = findSellAllButton();
+if (hasSellAll && hasSellAll.disabled) hasSellAll = null;
 var hasSell = findVisibleNodeByExactOrPartialText(['賣出物品'], 8, true);
 if (shopStuck >= 3) {
 shopStage = 'esc'; shopStepAt = 0; shopEscTries = 0;
@@ -4983,7 +5008,12 @@ return;
           }
 
           if (shopStage === 'shop') {
-            var sellAll = findVisibleNodeByExactOrPartialText(SELL_ALL_WORDS, 20, false);
+            var sellAll = findSellAllButton();
+            if (sellAll && sellAll.disabled) {
+              shopStage = 'esc'; shopStepAt = 0; shopEscTries = 0;
+              updAbStatus('販賣商：沒有可賣的已勾選物品，關閉商店', '#fbbf24');
+              return;
+            }
             if (shopReady('sellall', !!sellAll, delayMs, now)) {
               clickElementRobust(sellAll);
 shopStage = 'sold';
@@ -5016,7 +5046,8 @@ shopConfirmed = false;
           if (shopStage === 'sold') {
 // 沒有確認視窗：稍等一下，換另一種點法再點一次「一鍵賣出」（避免第一下沒按到），然後按 ESC 離開
 if (now - shopStepAt < Math.max(1500, delayMs)) return;
-var again = shopSellClicks < 2 ? findVisibleNodeByExactOrPartialText(SELL_ALL_WORDS, 20, false) : null;
+var again = shopSellClicks < 2 ? findSellAllButton() : null;
+if (again && again.disabled) again = null;
 if (again) {
 shopSellClicks = 2;
 shopStepAt = now;
