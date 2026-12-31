@@ -1195,8 +1195,48 @@ autoNpc: true,
 '<div id="wd-st" style="margin-top:3px;font-size:10px;color:#9ca3af;">沒勾選就不會動作；重新整理後 3 分鐘內不會再自動重整。</div>' +
 '</div>' +
 '<button id="b-reload" type="button" title="重新整理目前的遊戲頁面（外掛需要重新載入）" style="display:block;width:100%;margin-top:4px;padding:6px 8px;cursor:pointer;background:#374151;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:12px;font-weight:bold;">重新整理遊戲</button>' +
-          '</div>';
+          '<div id="ms-box" style="margin-top:8px;padding:8px;background:#111827;border:1px solid #a855f7;border-radius:6px;font-size:12px;color:#e9d5ff;">' +
+'<div style="font-weight:bold;">改怪設定（重新整理遊戲後要再按一次套用）</div>' +
+'<label style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">血量倍率（0.5=減半）<input id="ms-h" type="number" min="0" step="any" value="0.01" style="width:90px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></label>' +
+'<label style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">金幣數量倍率<input id="ms-g" type="number" min="0" step="any" value="5" style="width:90px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></label>' +
+'<label style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">掉落機率倍率<input id="ms-c" type="number" min="0" step="any" value="100" style="width:90px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></label>' +
+'<label style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">道具數量倍率<input id="ms-q" type="number" min="0" step="any" value="5000" style="width:90px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></label>' +
+'<button id="ms-go" type="button" style="display:block;width:100%;margin-top:6px;padding:6px 8px;cursor:pointer;background:#7c3aed;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:bold;">套用改怪</button>' +
+'<div id="ms-st" style="margin-top:4px;font-size:10px;color:#9ca3af;">尚未套用</div>' +
+'</div>' +
+'</div>';
         (d.body || d.documentElement).appendChild(ui);
+
+        // ---- 改怪設定 ----
+        function msFindData(w) {
+          try { var x = w.eval('typeof DATA !== "undefined" ? DATA : null'); if (x && x.monsters) return x; } catch (_) {}
+          try {
+            var f = w.document.querySelectorAll('iframe');
+            for (var i = 0; i < f.length; i++) { var y = msFindData(f[i].contentWindow); if (y) return y; }
+          } catch (_) {}
+          return null;
+        }
+        ui.querySelector('#ms-go').onclick = function () {
+          var st = ui.querySelector('#ms-st');
+          var n = ['h', 'g', 'c', 'q'].map(function (k) { return Number(ui.querySelector('#ms-' + k).value); });
+          if (!n.every(function (v) { return v > 0; })) { st.textContent = '失敗：四格都要填大於 0 的數字'; return; }
+          var data = msFindData(window) || (typeof DATA !== 'undefined' ? DATA : null);
+          if (!data) { st.textContent = '失敗：找不到遊戲資料，請等遊戲載入完成再按'; return; }
+          data.monsters.forEach(function (m) {
+            if (m._hp == null) m._hp = m.hp;
+            m.hp = Math.max(1, Math.round(m._hp * n[0]));
+            (m.drops || []).forEach(function (dr) {
+              if (dr.item < 40000) return;
+              var o = dr._o || (dr._o = { min: dr.min, max: dr.max, chance: dr.chance });
+              var k = dr.item === 40308 ? n[1] : n[3];
+              dr.min = Math.max(1, Math.round(o.min * k));
+              dr.max = Math.max(dr.min, Math.round(o.max * k));
+              dr.chance = Math.min(1000000, Math.round(o.chance * n[2]));
+            });
+          });
+          st.textContent = '已套用：血量x' + n[0] + ' 金幣x' + n[1] + ' 機率x' + n[2] + ' 數量x' + n[3];
+        };
+
 
         var skillPopupMenu = d.createElement('div');
         skillPopupMenu.id = 'sk-dropdown-popup';
