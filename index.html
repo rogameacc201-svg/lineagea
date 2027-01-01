@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>天堂1.1.34版</title>
+  <title>天堂1.1.35版</title>
   <style>
     * { box-sizing: border-box; }
     html { background: #080503; }
@@ -197,7 +197,7 @@
 </head>
 <body>
   <div class="container">
-    <div class="banner"><h1 id="page-title">天堂1.1.34版</h1></div>
+    <div class="banner"><h1 id="page-title">天堂1.1.35版</h1></div>
     <div class="tagline">天堂倖存者 粉絲服務器 ‧ 外掛安裝</div>
 
     <div class="section-title">安裝外掛</div>
@@ -223,7 +223,7 @@
     <!-- 之後更新：在最上面新增一筆 <details>（把上一筆的 open 拿掉），並把面板標題的版本改成新版即可 -->
     <div class="log">
       <details open>
-        <summary>天堂1.1.34版 修正<span class="tag">最新</span></summary>
+        <summary>天堂1.1.35版 修正<span class="tag">最新</span></summary>
         <ul>
           <li>修正血盟小屋（以及任何讀不到右上角座標的地方）按了沒反應、狀態列只剩「目前座標→傳送師→地圖」：走向傳送師時若讀不到座標，程式會卡在「走路中」卻什麼都沒做（1.1.27 起的錯誤）。現在讀不到會重試 8 次，仍讀不到就停下來，狀態列顯示「讀不到右上角座標」以及畫面上半部看到的數字文字，並隔 8 秒再試。</li>
         </ul>
@@ -855,7 +855,7 @@ autoNpc: true,
         ui.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;background:rgba(20,20,25,.95);color:#fff;padding:10px 12px;border-radius:8px;font-family:sans-serif;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);border:1px solid #444;user-select:none;width:308px;max-width:92vw;max-height:88vh;overflow-y:auto;overflow-x:hidden;';
         ui.innerHTML =
           '<div id="m-hdr" style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:move;position:sticky;top:0;z-index:5;background:#14141a;margin:-10px -12px 8px;padding:10px 12px 6px;border-radius:8px 8px 0 0;">' +
-            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.34版</span>' +
+            '<span id="m-title" style="font-weight:bold;color:#4ade80;cursor:move;white-space:nowrap;">天堂1.1.35版</span>' +
             '<div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">' +
               '<button id="b-run-all" type="button" title="開始目前有勾選的動作（不會更動任何勾選）｜快速鍵 F3" style="padding:2px 4px;cursor:pointer;background:#059669;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">開始執行 F3</button>' +
               '<button id="b-stop-all" type="button" title="停止目前所有動作（不會更動任何勾選）｜快速鍵 F4" style="padding:2px 4px;cursor:pointer;background:#dc2626;color:#fff;border:none;border-radius:4px;font-size:10px;font-weight:bold;white-space:nowrap;">完全停止 F4</button>' +
@@ -1196,11 +1196,13 @@ autoNpc: true,
 '</div>' +
 '<button id="b-reload" type="button" title="重新整理目前的遊戲頁面（外掛需要重新載入）" style="display:block;width:100%;margin-top:4px;padding:6px 8px;cursor:pointer;background:#374151;color:#fff;border:1px solid #6b7280;border-radius:4px;font-size:12px;font-weight:bold;">重新整理遊戲</button>' +
           '<div id="ms-box" style="margin-top:8px;padding:8px;background:#111827;border:1px solid #a855f7;border-radius:6px;font-size:12px;color:#e9d5ff;">' +
-'<div style="font-weight:bold;">改怪設定（重新整理遊戲後要再按一次套用）</div>' +
-'<label style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">血量倍率（0.5=減半）<input id="ms-h" type="number" min="0" step="any" value="0.01" style="width:90px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></label>' +
-'<label style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">金幣數量倍率<input id="ms-g" type="number" min="0" step="any" value="5" style="width:90px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></label>' +
-'<label style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">掉落機率倍率<input id="ms-c" type="number" min="0" step="any" value="100" style="width:90px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></label>' +
-'<label style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">道具數量倍率<input id="ms-q" type="number" min="0" step="any" value="5000" style="width:90px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></label>' +
+'<label style="display:block;font-weight:bold;cursor:pointer;"><input id="ms-all" type="checkbox"> 啟用改怪（重新整理遊戲後要再按一次套用）</label>' +
+'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><label style="cursor:pointer;"><input id="ms-on-h" type="checkbox"> 血量倍率</label><input id="ms-h" type="number" min="0" step="any" value="1" style="width:80px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></div>' +
+'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><label style="cursor:pointer;"><input id="ms-on-g" type="checkbox"> 金幣數量倍率</label><input id="ms-g" type="number" min="0" step="any" value="1" style="width:80px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></div>' +
+'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><label style="cursor:pointer;"><input id="ms-on-c" type="checkbox"> 道具掉落機率（40000以上，含金幣）</label><input id="ms-c" type="number" min="0" step="any" value="1" style="width:80px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></div>' +
+'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><label style="cursor:pointer;"><input id="ms-on-q" type="checkbox"> 道具數量倍率（40000以上）</label><input id="ms-q" type="number" min="0" step="any" value="1" style="width:80px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></div>' +
+'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><label style="cursor:pointer;"><input id="ms-on-ec" type="checkbox"> 裝備掉落機率（40000以下）</label><input id="ms-ec" type="number" min="0" step="any" value="1" style="width:80px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></div>' +
+'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><label style="cursor:pointer;"><input id="ms-on-eq" type="checkbox"> 裝備數量倍率（40000以下）</label><input id="ms-eq" type="number" min="0" step="any" value="1" style="width:80px;padding:3px 5px;background:#111827;color:#fff;border:1px solid #4b5563;border-radius:4px;font-size:12px;"></div>' +
 '<button id="ms-go" type="button" style="display:block;width:100%;margin-top:6px;padding:6px 8px;cursor:pointer;background:#7c3aed;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:bold;">套用改怪</button>' +
 '<div id="ms-st" style="margin-top:4px;font-size:10px;color:#9ca3af;">尚未套用</div>' +
 '</div>' +
@@ -1218,23 +1220,34 @@ autoNpc: true,
         }
         ui.querySelector('#ms-go').onclick = function () {
           var st = ui.querySelector('#ms-st');
-          var n = ['h', 'g', 'c', 'q'].map(function (k) { return Number(ui.querySelector('#ms-' + k).value); });
-          if (!n.every(function (v) { return v > 0; })) { st.textContent = '失敗：四格都要填大於 0 的數字'; return; }
+          if (!ui.querySelector('#ms-all').checked) { st.textContent = '沒有勾「啟用改怪」，不做任何修改'; return; }
+          var bad = false, used = [];
+          var names = { h: '血量', g: '金幣', c: '道具機率', q: '道具數量', ec: '裝備機率', eq: '裝備數量' };
+          var n = {};
+          Object.keys(names).forEach(function (k) {
+            n[k] = 1; // 沒勾的項目＝原本數值
+            if (!ui.querySelector('#ms-on-' + k).checked) return;
+            var v = Number(ui.querySelector('#ms-' + k).value);
+            if (!(v > 0)) { bad = true; return; }
+            n[k] = v; used.push(names[k] + 'x' + v);
+          });
+          if (bad) { st.textContent = '失敗：有勾的項目要填大於 0 的數字'; return; }
           var data = msFindData(window) || (typeof DATA !== 'undefined' ? DATA : null);
           if (!data) { st.textContent = '失敗：找不到遊戲資料，請等遊戲載入完成再按'; return; }
           data.monsters.forEach(function (m) {
             if (m._hp == null) m._hp = m.hp;
-            m.hp = Math.max(1, Math.round(m._hp * n[0]));
+            m.hp = Math.max(1, Math.round(m._hp * n.h));
             (m.drops || []).forEach(function (dr) {
-              if (dr.item < 40000) return;
               var o = dr._o || (dr._o = { min: dr.min, max: dr.max, chance: dr.chance });
-              var k = dr.item === 40308 ? n[1] : n[3];
-              dr.min = Math.max(1, Math.round(o.min * k));
-              dr.max = Math.max(dr.min, Math.round(o.max * k));
-              dr.chance = Math.min(1000000, Math.round(o.chance * n[2]));
+              var equip = dr.item < 40000;
+              var k = equip ? n.eq : (dr.item === 40308 ? n.g : n.q);
+              dr.min = k === 1 ? o.min : Math.max(1, Math.round(o.min * k));
+              dr.max = k === 1 ? o.max : Math.max(dr.min, Math.round(o.max * k));
+              var c = equip ? n.ec : n.c;
+              dr.chance = c === 1 ? o.chance : Math.min(1000000, Math.round(o.chance * c));
             });
           });
-          st.textContent = '已套用：血量x' + n[0] + ' 金幣x' + n[1] + ' 機率x' + n[2] + ' 數量x' + n[3];
+          st.textContent = used.length ? '已套用：' + used.join('、') : '沒有勾任何項目，維持原本數值';
         };
 
 
